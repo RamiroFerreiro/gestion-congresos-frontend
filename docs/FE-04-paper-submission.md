@@ -94,6 +94,9 @@ responsable y coautores aceptados mediante el flujo externo de solicitudes.
 
 Los coautores aceptados pueden mostrar la acción de eliminación; el responsable
 no. La vista no crea ni acepta solicitudes de coautoría.
+Antes de desvincular un coautor, se solicita confirmación identificándolo por su
+nombre. Al cancelar no se ejecuta la eliminación; ante un error del backend se
+informa el motivo y se conserva la lista mostrada.
 
 **Guardar borrador** actualiza los metadatos y las palabras clave aplicables y
 conserva la ruta de edición, mostrando un `Snackbar` no bloqueante.
@@ -214,6 +217,8 @@ visible de guardado.
       selector ni acción para agregar autores.
 - [x] CA-04: Un borrador muestra al responsable y coautores `ACCEPTED`; sólo
       estos últimos pueden eliminarse.
+- [ ] CA-04a: La desvinculación de un coautor requiere confirmación; cancelar
+      no modifica el trabajo y un error se informa sin quitarlo de la vista.
 - [x] CA-05: El formulario valida campos obligatorios y reglas aplicables de
       palabras clave.
 - [x] CA-06: Guardar crea o actualiza un trabajo `NOT_SUBMITTED` completo sin
