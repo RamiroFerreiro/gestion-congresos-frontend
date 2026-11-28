@@ -136,7 +136,7 @@ negrita, cursiva, subrayado, subíndices, superíndices y citas. La mención a
 - RN-04: Un borrador requiere título, área temática, resumen y al menos una
   palabra clave; no se persisten borradores incompletos.
 - RN-05: El área temática debe pertenecer al congreso.
-- RN-06: Las palabras clave se ingresan separadas por comas. El backend controla
+- RN-06: Las palabras clave se agregan y quitan como etiquetas. El backend controla
   duplicados, máximo y repetición en el título; el mínimo se verifica al enviar.
 - RN-07: El bloque inicial contiene sólo al responsable. Los coautores se
   incorporan mediante solicitudes fuera de esta feature.
@@ -198,6 +198,11 @@ visible de guardado.
   sanitizar y validar el resumen.
 - Las palabras clave se limpian de espacios y entradas vacías antes de formar el
   arreglo. Se muestran las reglas del congreso.
+- Se agregan con Enter o «Agregar»; al guardar o enviar se incorpora también el
+  texto pendiente válido. Los duplicados se informan sin perder lo escrito.
+- Si el máximo configurado es uno, los endpoints actuales no permiten reemplazar
+  la única palabra: el backend impide eliminarla y tampoco admite agregar otra.
+  Se informa el bloqueo sin ejecutar cambios parciales.
 - Los errores se muestran junto a los campos y se conserva el mensaje del
   backend cuando corresponda.
 - Durante consultas, guardado, eliminación o envío se deshabilitan acciones
