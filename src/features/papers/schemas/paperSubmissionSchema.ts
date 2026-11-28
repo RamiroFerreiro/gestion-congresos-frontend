@@ -9,7 +9,7 @@ interface SchemaOptions {
 }
 
 function normalized(value: string) {
-  return value.trim().toLocaleLowerCase("es-AR");
+  return value.replace(/\s+/gu, " ").trim().toLocaleLowerCase("es-AR");
 }
 
 export function getSummaryText(summary: string) {
@@ -85,8 +85,8 @@ export function createPaperSubmissionSchema(
         });
       }
 
-      if (rules.keywordRepetition) {
-        const title = normalized(values.title);
+      if (!rules.keywordRepetition) {
+        const title = values.title.toLocaleLowerCase("es-AR");
         const repeatedInTitle = keywords.some((keyword) =>
           title.includes(normalized(keyword)),
         );

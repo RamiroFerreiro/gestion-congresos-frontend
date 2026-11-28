@@ -38,7 +38,6 @@ import {
   type SubmissionAvailability,
 } from "../utils/submissionAvailability";
 import { acceptedAuthorSnapshot, presenterUpdates } from "../utils/paperPresenters";
-import { planKeywordChanges } from "../utils/paperKeywords";
 import type {
   CreatePaperRequest,
   PaperCongressRules,
@@ -90,7 +89,7 @@ function hasPendingAuthorRequests(error: unknown) {
 }
 
 function normalizeKeyword(keyword: string) {
-  return keyword.trim().toLocaleLowerCase("es-AR");
+  return keyword.replace(/\s+/gu, " ").trim().toLocaleLowerCase("es-AR");
 }
 
 function getCorrectionAvailability(
@@ -163,13 +162,13 @@ interface PaperSubmissionFormProps {
 function getKeywordRule(congress: PaperCongressRules) {
   const min = congress.minKeywords;
   const max = congress.maxKeywords;
-  const titleRule = congress.keywordRepetition ? ", sin repetir el título" : "";
+  const titleRule = !congress.keywordRepetition ? ", sin repetir el título" : "";
 
   if (min && max) return `Entre ${min} y ${max}${titleRule}`;
   if (min) return `Mínimo ${min}${titleRule}`;
   if (max) return `Hasta ${max}${titleRule}`;
 
-  return congress.keywordRepetition
+  return !congress.keywordRepetition
     ? "Sin repetir el título"
     : "Sin límite definido";
 }
@@ -469,7 +468,7 @@ function PaperSubmissionForm({
 
   const keywords = useWatch({ control: form.control, name: "keywords" });
   const addPendingKeyword = () => {
-    const keyword = pendingKeyword.trim();
+    const keyword = pendingKeyword.replace(/\s+/gu, " ").trim();
     if (!keyword) {
       setPendingKeyword("");
       return true;
@@ -1065,18 +1064,6 @@ export default function PaperSubmissionPage() {
     if (!paper.data) return;
 
     const currentPaper = paper.data;
-    const keywordChanges = planKeywordChanges(
-      currentPaper.keywords,
-      values.keywords,
-      congress.data.maxKeywords,
-    );
-    if (!keywordChanges) {
-      throw new DraftSaveError(
-        currentPaper.keywords.length === 1 && congress.data.maxKeywords === 1
-          ? "No se puede reemplazar la única palabra clave cuando el máximo es uno. Esta operación requiere un ajuste en el backend."
-          : "No se pudo preparar el cambio de palabras clave respetando los límites del congreso.",
-      );
-    }
 
     let mutationStarted = false;
     try {
@@ -1110,13 +1097,7 @@ export default function PaperSubmissionPage() {
           summary: values.summary,
         },
       });
-      for (const change of keywordChanges) {
-        if (change.type === "remove") {
-          await PaperSubmissionService.removeKeyword(currentPaper.code, change.keyword);
-        } else {
-          await PaperSubmissionService.addKeyword(currentPaper.code, change.keyword);
-        }
-      }
+      await PaperSubmissionService.replaceKeywords(currentPaper.code, values.keywords);
     } catch (error) {
       if (error instanceof DraftSaveError) throw error;
       const reason = isAxiosError<{ message?: string }>(error)
