@@ -87,6 +87,6 @@ export interface UpdatePaperAuthorRequest {
 export interface PaperSubmissionFormValues {
   title: string;
   thematicArea: string;
-  keywords: string;
+  keywords: string[];
   summary: string;
 }

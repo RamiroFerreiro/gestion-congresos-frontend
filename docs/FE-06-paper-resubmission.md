@@ -89,6 +89,8 @@ modificar autores.
 - RN-05: Las reglas de área temática y palabras clave son las configuradas por
   el congreso. Al reenviar se requieren título, área, resumen y el mínimo de
   palabras clave correspondiente.
+- Las palabras clave se editan como etiquetas mediante el mismo control de FE-04;
+  al guardar o reenviar se incorpora también el texto pendiente válido.
 - RN-06: Si el backend devuelve `409` por solicitudes pendientes, se informa el
   conflicto sin descartarlas ni reintentar la operación.
 - RN-07: En simple ciego se muestra el evaluador sólo si el backend lo entrega;
