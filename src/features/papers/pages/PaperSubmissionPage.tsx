@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useEffect, useRef, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   Link as RouterLink,
   useLocation,
@@ -14,6 +14,7 @@ import {
   Box,
   Button,
   Checkbox,
+  Chip,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -31,15 +32,13 @@ import {
 import { useAuth } from "../../auth/context/AuthContext";
 import { PaperSubmissionService } from "../api/PaperSubmissionService";
 import PaperSummaryEditor from "../components/PaperSummaryEditor";
-import {
-  createPaperSubmissionSchema,
-  parseKeywords,
-} from "../schemas/paperSubmissionSchema";
+import { createPaperSubmissionSchema } from "../schemas/paperSubmissionSchema";
 import {
   getSubmissionAvailability,
   type SubmissionAvailability,
 } from "../utils/submissionAvailability";
 import { acceptedAuthorSnapshot, presenterUpdates } from "../utils/paperPresenters";
+import { planKeywordChanges } from "../utils/paperKeywords";
 import type {
   CreatePaperRequest,
   PaperCongressRules,
@@ -438,6 +437,7 @@ function PaperSubmissionForm({
   onSubmitPaper,
   onRemoveAuthor,
 }: PaperSubmissionFormProps) {
+  const [pendingKeyword, setPendingKeyword] = useState("");
   const [selectedPresenters, setSelectedPresenters] = useState<string[]>(() =>
     paper?.authors
       .filter((author) => author.status === "ACCEPTED" && author.presentator)
@@ -448,7 +448,7 @@ function PaperSubmissionForm({
     defaultValues: {
       title: "",
       thematicArea: "",
-      keywords: "",
+      keywords: [],
       summary: "",
     },
   });
@@ -462,10 +462,41 @@ function PaperSubmissionForm({
     form.reset({
       title: paper.title,
       thematicArea: paper.thematicArea,
-      keywords: paper.keywords.join(", "),
+      keywords: paper.keywords,
       summary: paper.summary,
     }, { keepDirtyValues: true });
   }, [form, paper]);
+
+  const keywords = useWatch({ control: form.control, name: "keywords" });
+  const addPendingKeyword = () => {
+    const keyword = pendingKeyword.trim();
+    if (!keyword) {
+      setPendingKeyword("");
+      return true;
+    }
+    const current = form.getValues("keywords");
+    if (current.some((item) => normalizeKeyword(item) === normalizeKeyword(keyword))) {
+      form.setError("keywords", { message: "No repitas palabras clave." });
+      return false;
+    }
+    if (current.length >= congress.maxKeywords) {
+      form.setError("keywords", {
+        message: `El congreso permite hasta ${congress.maxKeywords} palabras clave.`,
+      });
+      return false;
+    }
+    form.setValue("keywords", [...current, keyword], {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    setPendingKeyword("");
+    return true;
+  };
+
+  const submitWithPendingKeyword = (submit: (values: PaperSubmissionFormValues) => Promise<void>) => {
+    if (!addPendingKeyword()) return;
+    void form.handleSubmit(submit)();
+  };
 
   const handleSubmitPaper = async (values: PaperSubmissionFormValues) => {
     const strictValidation = createPaperSubmissionSchema(congress, {
@@ -598,18 +629,59 @@ function PaperSubmissionForm({
                 </TextField>
               )}
             />
-            <TextField
-              {...form.register("keywords")}
-              label="Palabras clave"
-              required
-              fullWidth
-              disabled={!canSave || isBusy}
-              error={!!form.formState.errors.keywords}
-              helperText={
-                form.formState.errors.keywords?.message ||
-                `Separalas con comas. ${getKeywordRule(congress)}.`
-              }
-            />
+            <Box>
+              <Box sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
+                <TextField
+                  value={pendingKeyword}
+                  onChange={(event) => {
+                    setPendingKeyword(event.target.value);
+                    form.clearErrors("keywords");
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      addPendingKeyword();
+                    }
+                  }}
+                  label="Palabras clave"
+                  placeholder="Escribí una palabra clave"
+                  required
+                  fullWidth
+                  disabled={!canSave || isBusy}
+                  error={!!form.formState.errors.keywords}
+                  helperText={
+                    form.formState.errors.keywords?.message ||
+                    `Agregá cada palabra con Enter o con el botón. ${getKeywordRule(congress)}.`
+                  }
+                />
+                <Button
+                  type="button"
+                  variant="outlined"
+                  disabled={!canSave || isBusy || !pendingKeyword.trim()}
+                  onClick={addPendingKeyword}
+                >
+                  Agregar
+                </Button>
+              </Box>
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
+                {keywords.map((keyword, index) => (
+                  <Chip
+                    key={`${keyword}-${index}`}
+                    label={keyword}
+                    size="small"
+                    disabled={!canSave || isBusy}
+                    onDelete={() =>
+                      form.setValue(
+                        "keywords",
+                        form.getValues("keywords").filter((_, itemIndex) => itemIndex !== index),
+                        { shouldDirty: true, shouldValidate: true },
+                      )
+                    }
+                    sx={{ bgcolor: "#F3E1E6", color: "text.primary", fontWeight: 600 }}
+                  />
+                ))}
+              </Box>
+            </Box>
           </Box>
         </Stack>
       </Paper>
@@ -673,7 +745,7 @@ function PaperSubmissionForm({
           disabled={
             !canSubmit || isBusy || (!isCorrection && selectionEmpty)
           }
-          onClick={() => void form.handleSubmit(handleSubmitPaper)()}
+          onClick={() => submitWithPendingKeyword(handleSubmitPaper)}
         >
           {isCorrection ? "Reenviar versión corregida" : "Enviar trabajo"}
         </Button>
@@ -682,7 +754,7 @@ function PaperSubmissionForm({
           disabled={
             !canSave || isBusy || (!isCorrection && selectionEmpty)
           }
-          onClick={() => void form.handleSubmit((values) => onSave(values, activePresenters))()}
+          onClick={() => submitWithPendingKeyword((values) => onSave(values, activePresenters))}
         >
           {isCorrection ? "Guardar cambios" : "Guardar borrador"}
         </Button>
@@ -955,7 +1027,7 @@ export default function PaperSubmissionPage() {
     title: values.title.trim(),
     thematicArea: values.thematicArea,
     summary: values.summary,
-    keywords: parseKeywords(values.keywords),
+    keywords: values.keywords,
     congressCode,
     authorUserCodes: [participant.user.code],
   });
@@ -993,17 +1065,18 @@ export default function PaperSubmissionPage() {
     if (!paper.data) return;
 
     const currentPaper = paper.data;
-    const nextKeywords = parseKeywords(values.keywords);
-    const currentKeywordValues = new Set(
-      currentPaper.keywords.map(normalizeKeyword),
+    const keywordChanges = planKeywordChanges(
+      currentPaper.keywords,
+      values.keywords,
+      congress.data.maxKeywords,
     );
-    const nextKeywordValues = new Set(nextKeywords.map(normalizeKeyword));
-    const keywordsToRemove = currentPaper.keywords.filter(
-      (keyword) => !nextKeywordValues.has(normalizeKeyword(keyword)),
-    );
-    const keywordsToAdd = nextKeywords.filter(
-      (keyword) => !currentKeywordValues.has(normalizeKeyword(keyword)),
-    );
+    if (!keywordChanges) {
+      throw new DraftSaveError(
+        currentPaper.keywords.length === 1 && congress.data.maxKeywords === 1
+          ? "No se puede reemplazar la única palabra clave cuando el máximo es uno. Esta operación requiere un ajuste en el backend."
+          : "No se pudo preparar el cambio de palabras clave respetando los límites del congreso.",
+      );
+    }
 
     let mutationStarted = false;
     try {
@@ -1037,11 +1110,12 @@ export default function PaperSubmissionPage() {
           summary: values.summary,
         },
       });
-      for (const keyword of keywordsToRemove) {
-        await PaperSubmissionService.removeKeyword(currentPaper.code, keyword);
-      }
-      for (const keyword of keywordsToAdd) {
-        await PaperSubmissionService.addKeyword(currentPaper.code, keyword);
+      for (const change of keywordChanges) {
+        if (change.type === "remove") {
+          await PaperSubmissionService.removeKeyword(currentPaper.code, change.keyword);
+        } else {
+          await PaperSubmissionService.addKeyword(currentPaper.code, change.keyword);
+        }
       }
     } catch (error) {
       if (error instanceof DraftSaveError) throw error;
