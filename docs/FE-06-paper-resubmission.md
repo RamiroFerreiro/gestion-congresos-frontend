@@ -107,7 +107,7 @@ modificar autores.
 | Detalle del trabajo          | `GET /api/papers/{paperCode}`                       | Disponible |
 | Historial liberado           | `GET /api/evaluations/paper/{paperCode}`            | Disponible |
 | Actualizar metadatos         | `PUT /api/papers/{paperCode}`                       | Disponible |
-| Agregar/quitar palabra clave | Endpoints individuales de palabras clave            | Disponible |
+| Reemplazar palabras clave    | `PUT /api/papers/{paperCode}/keywords`              | Disponible |
 | Reenviar trabajo             | `PATCH /api/papers/{paperCode}/submit`              | Disponible |
 
 El formulario reutiliza React Hook Form, Zod, Axios y TanStack Query ya

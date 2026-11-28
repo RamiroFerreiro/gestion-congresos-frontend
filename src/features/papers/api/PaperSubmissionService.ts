@@ -53,19 +53,9 @@ export const PaperSubmissionService = {
     return (await api.put<PaperDetail>(paperPath(paperCode), payload)).data;
   },
 
-  async addKeyword(paperCode: string, keyword: string) {
+  async replaceKeywords(paperCode: string, keywords: string[]) {
     return (
-      await api.post<string[]>(`${paperPath(paperCode)}/keywords`, undefined, {
-        params: { keyword },
-      })
-    ).data;
-  },
-
-  async removeKeyword(paperCode: string, keyword: string) {
-    return (
-      await api.delete<string[]>(`${paperPath(paperCode)}/keywords`, {
-        params: { keyword },
-      })
+      await api.put<string[]>(`${paperPath(paperCode)}/keywords`, { keywords })
     ).data;
   },
 
