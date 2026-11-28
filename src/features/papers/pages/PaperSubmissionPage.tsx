@@ -13,12 +13,14 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
+  FormControlLabel,
   MenuItem,
   Paper,
   Snackbar,
@@ -37,6 +39,7 @@ import {
   getSubmissionAvailability,
   type SubmissionAvailability,
 } from "../utils/submissionAvailability";
+import { acceptedAuthorSnapshot, presenterUpdates } from "../utils/paperPresenters";
 import type {
   CreatePaperRequest,
   PaperCongressRules,
@@ -70,6 +73,7 @@ function getLoadError(error: unknown) {
 }
 
 function getMutationError(error: unknown) {
+  if (error instanceof DraftSaveError) return error.message;
   if (isAxiosError<{ message?: string }>(error)) {
     if (error.response?.status === 409) {
       return "El trabajo tiene solicitudes de coautoría pendientes.";
@@ -79,6 +83,8 @@ function getMutationError(error: unknown) {
 
   return "No se pudo completar la operación. Revisá los datos e intentá nuevamente.";
 }
+
+class DraftSaveError extends Error {}
 
 function hasPendingAuthorRequests(error: unknown) {
   return isAxiosError(error) && error.response?.status === 409;
@@ -150,8 +156,8 @@ interface PaperSubmissionFormProps {
   canRemoveAuthors: boolean;
   isSaving: boolean;
   isRemovingAuthor: boolean;
-  onSave: (values: PaperSubmissionFormValues) => Promise<void>;
-  onSubmitPaper: (values: PaperSubmissionFormValues) => Promise<void>;
+  onSave: (values: PaperSubmissionFormValues, presenters: string[]) => Promise<void>;
+  onSubmitPaper: (values: PaperSubmissionFormValues, presenters: string[]) => Promise<void>;
   onRemoveAuthor: (authorUserCode: string) => Promise<void>;
 }
 
@@ -233,6 +239,8 @@ function PaperAuthors({
   showAuthorActions,
   readOnly,
   isBusy,
+  selectedPresenters,
+  onTogglePresenter,
   onRemoveAuthor,
 }: {
   maxNumberOfAuthors: number;
@@ -242,6 +250,8 @@ function PaperAuthors({
   showAuthorActions: boolean;
   readOnly: boolean;
   isBusy: boolean;
+  selectedPresenters: string[];
+  onTogglePresenter: (userCode: string, checked: boolean) => void;
   onRemoveAuthor: (authorUserCode: string) => Promise<void>;
 }) {
   const acceptedAuthors = paper
@@ -284,6 +294,11 @@ function PaperAuthors({
           — {authors.length} de {maxNumberOfAuthors} autores
         </Box>
       </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+        {readOnly
+          ? "Se indican los autores que presentarán el trabajo en el congreso."
+          : "Seleccioná al menos un autor que presentará el trabajo en el congreso."}
+      </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
         {readOnly
           ? "Los autores aceptados se conservan sin cambios durante la corrección del trabajo."
@@ -298,8 +313,8 @@ function PaperAuthors({
             sx={{
               display: "grid",
               gridTemplateColumns: showAuthorActions
-                ? "minmax(0, 1fr) minmax(0, 1fr) auto"
-                : "minmax(0, 1fr) minmax(0, 1fr)",
+                ? "minmax(0, 1fr) minmax(0, 1fr) auto auto"
+                : "minmax(0, 1fr) minmax(0, 1fr) auto",
               gap: 2,
               alignItems: "center",
             }}
@@ -315,6 +330,25 @@ function PaperAuthors({
               value={author.institution || "Institución sin informar"}
               fullWidth
               slotProps={{ input: { readOnly: true } }}
+            />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={
+                    !paper || selectedPresenters.includes(author.userCode)
+                  }
+                  disabled={!paper || readOnly || !canRemoveAuthors || isBusy}
+                  onChange={(_, checked) =>
+                    onTogglePresenter(author.userCode, checked)
+                  }
+                  slotProps={{
+                    input: {
+                      "aria-label": `${author.fullName} presentará el trabajo`,
+                    },
+                  }}
+                />
+              }
+              label="Presentará el trabajo"
             />
             {!author.mainAuthor && paper && showAuthorActions && (
               <Button
@@ -404,6 +438,11 @@ function PaperSubmissionForm({
   onSubmitPaper,
   onRemoveAuthor,
 }: PaperSubmissionFormProps) {
+  const [selectedPresenters, setSelectedPresenters] = useState<string[]>(() =>
+    paper?.authors
+      .filter((author) => author.status === "ACCEPTED" && author.presentator)
+      .map((author) => author.userCode) ?? [],
+  );
   const form = useForm<PaperSubmissionFormValues>({
     resolver: zodResolver(createPaperSubmissionSchema(congress)),
     defaultValues: {
@@ -413,6 +452,9 @@ function PaperSubmissionForm({
       summary: "",
     },
   });
+  // RHF needs a dirty-fields subscription to preserve edits during refetches.
+  const { dirtyFields } = form.formState;
+  void dirtyFields;
 
   useEffect(() => {
     if (!paper) return;
@@ -422,7 +464,7 @@ function PaperSubmissionForm({
       thematicArea: paper.thematicArea,
       keywords: paper.keywords.join(", "),
       summary: paper.summary,
-    });
+    }, { keepDirtyValues: true });
   }, [form, paper]);
 
   const handleSubmitPaper = async (values: PaperSubmissionFormValues) => {
@@ -445,10 +487,19 @@ function PaperSubmissionForm({
       return;
     }
 
-    await onSubmitPaper(values);
+    await onSubmitPaper(values, activePresenters);
   };
   const isBusy = isSaving || isRemovingAuthor;
   const isCorrection = mode === "correction";
+  const acceptedCodes = new Set(
+    paper?.authors
+      .filter((author) => author.status === "ACCEPTED")
+      .map((author) => author.userCode) ?? [],
+  );
+  const activePresenters = selectedPresenters.filter((code) =>
+    acceptedCodes.has(code),
+  );
+  const selectionEmpty = !!paper && activePresenters.length === 0;
   const cancelPath = paper
     ? `/congresses/${encodeURIComponent(paper.congressCode)}/papers/${encodeURIComponent(paper.code)}`
     : "/my-congresses";
@@ -571,8 +622,19 @@ function PaperSubmissionForm({
         showAuthorActions={!!paper && !isCorrection}
         readOnly={isCorrection}
         isBusy={isBusy}
+        selectedPresenters={activePresenters}
+        onTogglePresenter={(userCode, checked) =>
+          setSelectedPresenters((current) =>
+            checked
+              ? [...current, userCode]
+              : current.filter((code) => code !== userCode),
+          )
+        }
         onRemoveAuthor={onRemoveAuthor}
       />
+      {!isCorrection && selectionEmpty && (
+        <Alert severity="error">Seleccioná al menos un presentador.</Alert>
+      )}
 
       <Paper
         variant="outlined"
@@ -608,15 +670,19 @@ function PaperSubmissionForm({
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
         <Button
           variant="contained"
-          disabled={!canSubmit || isBusy}
+          disabled={
+            !canSubmit || isBusy || (!isCorrection && selectionEmpty)
+          }
           onClick={() => void form.handleSubmit(handleSubmitPaper)()}
         >
           {isCorrection ? "Reenviar versión corregida" : "Enviar trabajo"}
         </Button>
         <Button
           variant="outlined"
-          disabled={!canSave || isBusy}
-          onClick={() => void form.handleSubmit(onSave)()}
+          disabled={
+            !canSave || isBusy || (!isCorrection && selectionEmpty)
+          }
+          onClick={() => void form.handleSubmit((values) => onSave(values, activePresenters))()}
         >
           {isCorrection ? "Guardar cambios" : "Guardar borrador"}
         </Button>
@@ -636,6 +702,7 @@ export default function PaperSubmissionPage() {
   const isCorrection = !!paperCode && location.pathname.endsWith("/correction");
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<SubmissionNotice | null>(null);
+  const [isPersistingDraft, setIsPersistingDraft] = useState(false);
   const [authorToRemove, setAuthorToRemove] = useState<{
     userCode: string;
     fullName: string;
@@ -846,6 +913,7 @@ export default function PaperSubmissionPage() {
   const canSubmit = canSave && !exceedsAuthorLimit;
   const canRemoveAuthors = canSave && !isCorrection;
   const isBusy =
+    isPersistingDraft ||
     createPaper.isPending ||
     updatePaper.isPending ||
     removeAuthor.isPending ||
@@ -918,7 +986,10 @@ export default function PaperSubmissionPage() {
       navigate(inboxPath, { replace: true });
     }, 3500);
   };
-  const persistExistingDraft = async (values: PaperSubmissionFormValues) => {
+  const persistExistingDraft = async (
+    values: PaperSubmissionFormValues,
+    presenters: string[],
+  ) => {
     if (!paper.data) return;
 
     const currentPaper = paper.data;
@@ -934,7 +1005,30 @@ export default function PaperSubmissionPage() {
       (keyword) => !currentKeywordValues.has(normalizeKeyword(keyword)),
     );
 
+    let mutationStarted = false;
     try {
+      if (!isCorrection) {
+        const latestPaper = await PaperSubmissionService.getPaper(currentPaper.code);
+        if (acceptedAuthorSnapshot(latestPaper.authors) !== acceptedAuthorSnapshot(currentPaper.authors)) {
+          throw new DraftSaveError(
+            "Los autores o presentadores cambiaron. Revisá la lista actualizada y tu selección antes de volver a guardar.",
+          );
+        }
+        const authors = currentPaper.authors.filter(
+          (author) => author.status === "ACCEPTED",
+        );
+        const selectionChanged = authors.some(
+          (author) => author.presentator !== presenters.includes(author.userCode),
+        );
+        if (selectionChanged) {
+          mutationStarted = true;
+          await PaperSubmissionService.updateAuthors(
+            currentPaper.code,
+            presenterUpdates(authors, presenters),
+          );
+        }
+      }
+      mutationStarted = true;
       await updatePaper.mutateAsync({
         paperCode: currentPaper.code,
         payload: {
@@ -943,15 +1037,21 @@ export default function PaperSubmissionPage() {
           summary: values.summary,
         },
       });
-      await Promise.all(
-        keywordsToRemove.map((keyword) =>
-          PaperSubmissionService.removeKeyword(currentPaper.code, keyword),
-        ),
-      );
-      await Promise.all(
-        keywordsToAdd.map((keyword) =>
-          PaperSubmissionService.addKeyword(currentPaper.code, keyword),
-        ),
+      for (const keyword of keywordsToRemove) {
+        await PaperSubmissionService.removeKeyword(currentPaper.code, keyword);
+      }
+      for (const keyword of keywordsToAdd) {
+        await PaperSubmissionService.addKeyword(currentPaper.code, keyword);
+      }
+    } catch (error) {
+      if (error instanceof DraftSaveError) throw error;
+      const reason = isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message || "No se pudo guardar el borrador."
+        : "No se pudo guardar el borrador.";
+      throw new DraftSaveError(
+        mutationStarted
+          ? `${reason} Algunos cambios podrían haberse guardado. Revisá el trabajo antes de reintentar.`
+          : reason,
       );
     } finally {
       await refreshPaper();
@@ -982,10 +1082,12 @@ export default function PaperSubmissionPage() {
       throw error;
     }
   };
-  const handleSave = async (values: PaperSubmissionFormValues) => {
+  const handleSave = async (values: PaperSubmissionFormValues, presenters: string[]) => {
+    if (isBusy) return;
+    setIsPersistingDraft(true);
     try {
       if (paper.data) {
-        await persistExistingDraft(values);
+        await persistExistingDraft(values, presenters);
         setNotice({
           message: isCorrection
             ? "Los cambios de la corrección se guardaron correctamente."
@@ -1004,12 +1106,16 @@ export default function PaperSubmissionPage() {
       });
     } catch (error) {
       setNotice({ message: getMutationError(error), severity: "error" });
+    } finally {
+      setIsPersistingDraft(false);
     }
   };
-  const handleSubmitPaper = async (values: PaperSubmissionFormValues) => {
+  const handleSubmitPaper = async (values: PaperSubmissionFormValues, presenters: string[]) => {
+    if (isBusy) return;
+    setIsPersistingDraft(true);
     try {
       if (paper.data) {
-        await persistExistingDraft(values);
+        await persistExistingDraft(values, presenters);
         if (isCorrection) {
           await submitPaper.mutateAsync({ paperCode: paper.data.code });
           navigate(detailPath(paper.data.code), {
@@ -1034,6 +1140,8 @@ export default function PaperSubmissionPage() {
       await requestSubmission(createdPaper.code, createdPaper);
     } catch (error) {
       setNotice({ message: getMutationError(error), severity: "error" });
+    } finally {
+      setIsPersistingDraft(false);
     }
   };
   const handleRemoveAuthor = async (authorUserCode: string) => {
@@ -1119,6 +1227,7 @@ export default function PaperSubmissionPage() {
         </Alert>
       )}
       <PaperSubmissionForm
+        key={paper.data?.code ?? "new"}
         congress={congress.data}
         responsibleAuthor={{
           fullName: `${participant.user.lastName}, ${participant.user.firstName}`,

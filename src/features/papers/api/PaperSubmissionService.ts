@@ -6,6 +6,7 @@ import type {
   PaperDetail,
   PaperEvaluation,
   UpdatePaperRequest,
+  UpdatePaperAuthorRequest,
 } from "../types/paperSubmission";
 
 const congressPath = (code: string) =>
@@ -73,6 +74,12 @@ export const PaperSubmissionService = {
       await api.delete<PaperDetail["authors"]>(
         `${paperPath(paperCode)}/authors/${encodeURIComponent(userCode)}`,
       )
+    ).data;
+  },
+
+  async updateAuthors(paperCode: string, authors: UpdatePaperAuthorRequest[]) {
+    return (
+      await api.put<PaperDetail["authors"]>(`${paperPath(paperCode)}/authors`, authors)
     ).data;
   },
 
