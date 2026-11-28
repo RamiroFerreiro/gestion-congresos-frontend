@@ -503,6 +503,17 @@ export default function PaperInboxPage() {
                         </TableCell>
                         <TableCell align="right">
                           {canManageCoauthorship(paper) && <Button size="small" variant="outlined" sx={{ mr: 1 }} onClick={() => setRequestsPaper(paper)}>Solicitudes</Button>}
+                          {paper.status === "ACCEPTED" && paper.canUploadPayment && (
+                            <Button
+                              component={RouterLink}
+                              to={`/congresses/${encodeURIComponent(congressCode)}/papers/${encodeURIComponent(paper.code)}`}
+                              size="small"
+                              variant="outlined"
+                              sx={{ whiteSpace: "nowrap", mr: 1 }}
+                            >
+                              Ver detalle
+                            </Button>
+                          )}
                           <Button
                             component={RouterLink}
                             to={action.to}

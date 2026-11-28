@@ -70,6 +70,10 @@ fila se resuelve así:
 - Cualquier otro caso: `Ver detalle` hacia
   `/congresses/:congressCode/papers/:paperCode`.
 
+Para trabajos `ACCEPTED` con `canUploadPayment = true`, la fila también ofrece
+`Ver detalle`, de modo que el autor responsable pueda consultar el trabajo sin
+perder el acceso al comprobante. El detalle permanece en modo de consulta.
+
 `Crear nuevo trabajo` dirige a la ruta de alta de FE-04 sólo cuando las reglas
 del congreso indican que el período de presentación está abierto. Fuera de ese
 período queda deshabilitado y se informa el motivo.
@@ -160,6 +164,8 @@ Valores de actividad:
       corrección ni comprobante.
 - [ ] CA-08: `Subir comprobante` aparece sólo cuando `canUploadPayment` es
       verdadero y navega al flujo de pagos existente.
+- [ ] CA-08a: Un trabajo aprobado permite acceder a su detalle aun cuando la
+      bandeja también ofrece subir un comprobante.
 - [ ] CA-09: `Crear nuevo trabajo` se deshabilita fuera del período de
       presentación y comunica el motivo.
 - [ ] CA-10: Una actividad nula muestra `Actividad no disponible`.
