@@ -137,7 +137,8 @@ negrita, cursiva, subrayado, subíndices, superíndices y citas. La mención a
   palabra clave; no se persisten borradores incompletos.
 - RN-05: El área temática debe pertenecer al congreso.
 - RN-06: Las palabras clave se agregan y quitan como etiquetas. El backend controla
-  duplicados, máximo y repetición en el título; el mínimo se verifica al enviar.
+  duplicados y máximo; el mínimo se verifica al enviar. `keywordRepetition=true`
+  permite repetirlas en el título y `false` lo prohíbe.
 - RN-07: El bloque inicial contiene sólo al responsable. Los coautores se
   incorporan mediante solicitudes fuera de esta feature.
 - RN-08: Al editar se muestran sólo autores `ACCEPTED`. El responsable puede
@@ -177,8 +178,7 @@ negrita, cursiva, subrayado, subíndices, superíndices y citas. La mención a
 | Crear borrador                    | `POST /api/papers`                                          | Disponible |
 | Consultar borrador                | `GET /api/papers/{paperCode}`                               | Disponible |
 | Actualizar título, área y resumen | `PUT /api/papers/{paperCode}`                               | Disponible |
-| Agregar palabra clave             | `POST /api/papers/{paperCode}/keywords?keyword={keyword}`   | Disponible |
-| Quitar palabra clave              | `DELETE /api/papers/{paperCode}/keywords?keyword={keyword}` | Disponible |
+| Reemplazar palabras clave         | `PUT /api/papers/{paperCode}/keywords`                      | Disponible |
 | Eliminar coautor aceptado         | `DELETE /api/papers/{paperCode}/authors/{userCode}`         | Disponible |
 | Enviar a evaluación               | `PATCH /api/papers/{paperCode}/submit`                      | Disponible |
 
@@ -186,9 +186,9 @@ El alta inicial envía `title`, `thematicArea`, `summary`, `keywords`,
 `congressCode` y un único `authorUserCodes` con el código autenticado. El
 backend asigna internamente `ABSTRACT` y la fecha de envío al ejecutar `submit`.
 
-El `PUT` no modifica palabras clave ni autores. Para un borrador existente, la
-interfaz coordina metadatos y cambios de palabras clave como una única acción
-visible de guardado.
+El `PUT /api/papers/{paperCode}` no modifica palabras clave ni autores. Para un
+borrador existente, la interfaz coordina metadatos y reemplazo atómico de palabras
+clave como una única acción visible; son transacciones independientes.
 
 ## 8. Validaciones y manejo de errores
 
@@ -200,9 +200,7 @@ visible de guardado.
   arreglo. Se muestran las reglas del congreso.
 - Se agregan con Enter o «Agregar»; al guardar o enviar se incorpora también el
   texto pendiente válido. Los duplicados se informan sin perder lo escrito.
-- Si el máximo configurado es uno, los endpoints actuales no permiten reemplazar
-  la única palabra: el backend impide eliminarla y tampoco admite agregar otra.
-  Se informa el bloqueo sin ejecutar cambios parciales.
+- El reemplazo atómico permite cambiar la única palabra cuando el máximo es uno.
 - Los errores se muestran junto a los campos y se conserva el mensaje del
   backend cuando corresponda.
 - Durante consultas, guardado, eliminación o envío se deshabilitan acciones
