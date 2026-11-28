@@ -70,32 +70,22 @@ export default function AvailableCongressCard({
           Ver bandeja de trabajos
         </Button>
       ) : canEnterParticipantHome ? (
-        <Box sx={{ display: "grid", gap: 1 }}>
-          <Button
-            component={RouterLink}
-            to={`/congresses/${encodeURIComponent(congress.code)}/home`}
-            fullWidth
-            variant="contained"
-          >
-            Ingresar al congreso
-          </Button>
-          <Button
-            component={RouterLink}
-            to={`/congresses/${encodeURIComponent(congress.code)}/my-papers`}
-            fullWidth
-            variant="outlined"
-          >
-            Mis trabajos
-          </Button>
-        </Box>
+        <Button
+          component={RouterLink}
+          to={`/congresses/${encodeURIComponent(congress.code)}/home`}
+          fullWidth
+          variant="contained"
+        >
+          Ingresar al congreso
+        </Button>
       ) : (
         <Button
           component={RouterLink}
-          to="/my-congresses"
+          to={`/admin/congresses/${encodeURIComponent(congress.code)}/home`}
           fullWidth
           variant="outlined"
         >
-          Ver en Mis congresos
+          Ingresar al congreso
         </Button>
       )}
     </>
@@ -105,7 +95,7 @@ export default function AvailableCongressCard({
       variant="contained"
       onClick={() => onInstitution(congress, false)}
     >
-      Inscribirme
+      Inscribirse al congreso
     </Button>
   ) : (
     <Typography variant="body2" color="text.secondary">

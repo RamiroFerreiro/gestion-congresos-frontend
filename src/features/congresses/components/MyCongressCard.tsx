@@ -104,7 +104,7 @@ export default function MyCongressCard({
       fullWidth
       variant={status.finished ? "outlined" : "contained"}
     >
-      {status.finished ? "Ingresar al congreso →" : "Continuar →"}
+      Ingresar al congreso →
     </Button>
   ) : congress.role === "EVALUATOR" ? (
     <Button
@@ -123,7 +123,7 @@ export default function MyCongressCard({
       variant={isSuperAdmin || !status.finished ? "contained" : "outlined"}
       sx={isSuperAdmin ? { minHeight: 48, fontSize: "1rem" } : undefined}
     >
-      Gestionar congreso →
+      Ingresar al congreso →
     </Button>
   );
 
