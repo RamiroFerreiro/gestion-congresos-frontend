@@ -26,36 +26,14 @@ const formatDate = (value: string) => {
 function DisabledAction({
   label,
   message,
-  emphasized = false,
 }: {
   label: string;
   message: string;
-  emphasized?: boolean;
 }) {
   return (
     <Tooltip title={message} arrow>
-      <Box
-        component="span"
-        tabIndex={emphasized ? 0 : undefined}
-        sx={{ display: "block" }}
-      >
-        <Button
-          fullWidth
-          variant={emphasized ? "contained" : "outlined"}
-          disabled
-          sx={
-            emphasized
-              ? {
-                  minHeight: 48,
-                  fontSize: "1rem",
-                  "&.Mui-disabled": {
-                    bgcolor: (theme) => alpha(theme.palette.primary.main, 0.08),
-                    color: (theme) => alpha(theme.palette.primary.main, 0.65),
-                  },
-                }
-              : undefined
-          }
-        >
+      <Box component="span" sx={{ display: "block" }}>
+        <Button fullWidth variant="contained" disabled>
           {label}
         </Button>
       </Box>
@@ -87,7 +65,6 @@ export default function MyCongressCard({
     <DisabledAction
       label="Congreso deshabilitado"
       message="Este congreso se encuentra deshabilitado y no admite acciones operativas."
-      emphasized={isSuperAdmin}
     />
   ) : needsInstitution ? (
     <Button
@@ -102,7 +79,7 @@ export default function MyCongressCard({
       component={RouterLink}
       to={`/congresses/${encodeURIComponent(congress.code)}/home`}
       fullWidth
-      variant={status.finished ? "outlined" : "contained"}
+      variant="contained"
     >
       Ingresar al congreso →
     </Button>
@@ -111,7 +88,7 @@ export default function MyCongressCard({
       component={RouterLink}
       to={`/congresses/${encodeURIComponent(congress.code)}/reviewer-inbox`}
       fullWidth
-      variant={status.finished ? "outlined" : "contained"}
+      variant="contained"
     >
       Ver bandeja de trabajos
     </Button>
@@ -120,8 +97,7 @@ export default function MyCongressCard({
       component={RouterLink}
       to={`/admin/congresses/${encodeURIComponent(congress.code)}/home`}
       fullWidth
-      variant={isSuperAdmin || !status.finished ? "contained" : "outlined"}
-      sx={isSuperAdmin ? { minHeight: 48, fontSize: "1rem" } : undefined}
+      variant="contained"
     >
       Ingresar al congreso →
     </Button>

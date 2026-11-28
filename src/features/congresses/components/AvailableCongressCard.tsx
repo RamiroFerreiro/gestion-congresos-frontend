@@ -83,7 +83,7 @@ export default function AvailableCongressCard({
           component={RouterLink}
           to={`/admin/congresses/${encodeURIComponent(congress.code)}/home`}
           fullWidth
-          variant="outlined"
+          variant="contained"
         >
           Ingresar al congreso
         </Button>
