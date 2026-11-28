@@ -636,6 +636,10 @@ export default function PaperSubmissionPage() {
   const isCorrection = !!paperCode && location.pathname.endsWith("/correction");
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<SubmissionNotice | null>(null);
+  const [authorToRemove, setAuthorToRemove] = useState<{
+    userCode: string;
+    fullName: string;
+  } | null>(null);
   const [isRedirectingAfterSubmission, setIsRedirectingAfterSubmission] =
     useState(false);
   const submissionRedirectTimeout = useRef<number | null>(null);
@@ -1033,17 +1037,36 @@ export default function PaperSubmissionPage() {
     }
   };
   const handleRemoveAuthor = async (authorUserCode: string) => {
-    if (!paper.data) return;
+    const author = paper.data?.authors.find(
+      (item) =>
+        item.userCode === authorUserCode &&
+        !item.mainAuthor &&
+        item.status === "ACCEPTED",
+    );
+    if (!author || !canRemoveAuthors) return;
+    setAuthorToRemove({ userCode: author.userCode, fullName: author.fullName });
+  };
+  const confirmRemoveAuthor = async () => {
+    if (!paper.data || !authorToRemove || !canRemoveAuthors || isBusy) return;
 
     try {
       await removeAuthor.mutateAsync({
         paperCode: paper.data.code,
-        authorUserCode,
+        authorUserCode: authorToRemove.userCode,
       });
+      setAuthorToRemove(null);
       await refreshPaper();
       setNotice({ message: "El coautor fue eliminado.", severity: "success" });
     } catch (error) {
-      setNotice({ message: getMutationError(error), severity: "error" });
+      setAuthorToRemove(null);
+      const message = isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message
+        : undefined;
+      setNotice({
+        message:
+          message || "No se pudo desvincular al coautor. Intentá nuevamente.",
+        severity: "error",
+      });
     }
   };
   const closePendingSubmissionDialog = () => {
@@ -1113,6 +1136,34 @@ export default function PaperSubmissionPage() {
         onSubmitPaper={handleSubmitPaper}
         onRemoveAuthor={handleRemoveAuthor}
       />
+      <Dialog
+        open={!!authorToRemove}
+        onClose={isBusy ? undefined : () => setAuthorToRemove(null)}
+        aria-labelledby="remove-coauthor-title"
+        aria-describedby="remove-coauthor-description"
+      >
+        <DialogTitle id="remove-coauthor-title">
+          Desvincular coautor
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText id="remove-coauthor-description">
+            ¿Querés desvincular a {authorToRemove?.fullName} de este trabajo?
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={isBusy} onClick={() => setAuthorToRemove(null)}>
+            Cancelar
+          </Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={isBusy || !canRemoveAuthors}
+            onClick={() => void confirmRemoveAuthor()}
+          >
+            Desvincular
+          </Button>
+        </DialogActions>
+      </Dialog>
       <Dialog
         open={!isCorrection && !!displayedPendingSubmissionCode}
         onClose={isBusy ? undefined : closePendingSubmissionDialog}
