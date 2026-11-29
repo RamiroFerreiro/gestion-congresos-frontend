@@ -16,12 +16,15 @@ export function acceptedAuthorSnapshot(authors: PaperAuthor[]) {
 export function presenterUpdates(
   authors: PaperAuthor[],
   presenters: string[],
+  order?: string[],
 ): UpdatePaperAuthorRequest[] {
-  return authors
-    .filter((author) => author.status === "ACCEPTED")
-    .map((author) => ({
+  const accepted = authors.filter((author) => author.status === "ACCEPTED");
+  const sorted = order
+    ? [...accepted].sort((a, b) => order.indexOf(a.userCode) - order.indexOf(b.userCode))
+    : accepted;
+  return sorted.map((author, index) => ({
       userCode: author.userCode,
-      authorOrder: author.authorOrder,
+      authorOrder: order ? index + 1 : author.authorOrder,
       isPresentator: presenters.includes(author.userCode),
     }));
 }

@@ -15,6 +15,15 @@ test("el envío conserva orden y permite que sólo presente un coautor aceptado"
   ]);
 });
 
+test("el orden elegido y los presentadores se envían juntos sin solicitudes pendientes", () => {
+  const conOtroCoautor = [...authors, { userCode: "otro", authorOrder: 3, presentator: true, status: "ACCEPTED" }];
+  assert.deepEqual(presenterUpdates(conOtroCoautor, ["coautor"], ["principal", "otro", "coautor"]), [
+    { userCode: "principal", authorOrder: 1, isPresentator: false },
+    { userCode: "otro", authorOrder: 2, isPresentator: false },
+    { userCode: "coautor", authorOrder: 3, isPresentator: true },
+  ]);
+});
+
 test("detecta cambios remotos en autores, orden o presentadores aceptados", () => {
   const baseline = acceptedAuthorSnapshot(authors);
   assert.equal(baseline, acceptedAuthorSnapshot([...authors].reverse()));
