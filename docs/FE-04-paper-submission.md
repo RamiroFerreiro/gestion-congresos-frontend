@@ -94,6 +94,9 @@ responsable y coautores aceptados mediante el flujo externo de solicitudes.
 
 Los coautores aceptados pueden mostrar la acción de eliminación; el responsable
 no. La vista no crea ni acepta solicitudes de coautoría.
+Antes de desvincular un coautor, se solicita confirmación identificándolo por su
+nombre. Al cancelar no se ejecuta la eliminación; ante un error del backend se
+informa el motivo y se conserva la lista mostrada.
 
 **Guardar borrador** actualiza los metadatos y las palabras clave aplicables y
 conserva la ruta de edición, mostrando un `Snackbar` no bloqueante.
@@ -133,8 +136,9 @@ negrita, cursiva, subrayado, subíndices, superíndices y citas. La mención a
 - RN-04: Un borrador requiere título, área temática, resumen y al menos una
   palabra clave; no se persisten borradores incompletos.
 - RN-05: El área temática debe pertenecer al congreso.
-- RN-06: Las palabras clave se ingresan separadas por comas. El backend controla
-  duplicados, máximo y repetición en el título; el mínimo se verifica al enviar.
+- RN-06: Las palabras clave se agregan y quitan como etiquetas. El backend controla
+  duplicados y máximo; el mínimo se verifica al enviar. `keywordRepetition=true`
+  permite repetirlas en el título y `false` lo prohíbe.
 - RN-07: El bloque inicial contiene sólo al responsable. Los coautores se
   incorporan mediante solicitudes fuera de esta feature.
 - RN-08: Al editar se muestran sólo autores `ACCEPTED`. El responsable puede
@@ -174,8 +178,7 @@ negrita, cursiva, subrayado, subíndices, superíndices y citas. La mención a
 | Crear borrador                    | `POST /api/papers`                                          | Disponible |
 | Consultar borrador                | `GET /api/papers/{paperCode}`                               | Disponible |
 | Actualizar título, área y resumen | `PUT /api/papers/{paperCode}`                               | Disponible |
-| Agregar palabra clave             | `POST /api/papers/{paperCode}/keywords?keyword={keyword}`   | Disponible |
-| Quitar palabra clave              | `DELETE /api/papers/{paperCode}/keywords?keyword={keyword}` | Disponible |
+| Reemplazar palabras clave         | `PUT /api/papers/{paperCode}/keywords`                      | Disponible |
 | Eliminar coautor aceptado         | `DELETE /api/papers/{paperCode}/authors/{userCode}`         | Disponible |
 | Enviar a evaluación               | `PATCH /api/papers/{paperCode}/submit`                      | Disponible |
 
@@ -183,9 +186,9 @@ El alta inicial envía `title`, `thematicArea`, `summary`, `keywords`,
 `congressCode` y un único `authorUserCodes` con el código autenticado. El
 backend asigna internamente `ABSTRACT` y la fecha de envío al ejecutar `submit`.
 
-El `PUT` no modifica palabras clave ni autores. Para un borrador existente, la
-interfaz coordina metadatos y cambios de palabras clave como una única acción
-visible de guardado.
+El `PUT /api/papers/{paperCode}` no modifica palabras clave ni autores. Para un
+borrador existente, la interfaz coordina metadatos y reemplazo atómico de palabras
+clave como una única acción visible; son transacciones independientes.
 
 ## 8. Validaciones y manejo de errores
 
@@ -195,6 +198,9 @@ visible de guardado.
   sanitizar y validar el resumen.
 - Las palabras clave se limpian de espacios y entradas vacías antes de formar el
   arreglo. Se muestran las reglas del congreso.
+- Se agregan con Enter o «Agregar»; al guardar o enviar se incorpora también el
+  texto pendiente válido. Los duplicados se informan sin perder lo escrito.
+- El reemplazo atómico permite cambiar la única palabra cuando el máximo es uno.
 - Los errores se muestran junto a los campos y se conserva el mensaje del
   backend cuando corresponda.
 - Durante consultas, guardado, eliminación o envío se deshabilitan acciones
@@ -214,6 +220,8 @@ visible de guardado.
       selector ni acción para agregar autores.
 - [x] CA-04: Un borrador muestra al responsable y coautores `ACCEPTED`; sólo
       estos últimos pueden eliminarse.
+- [ ] CA-04a: La desvinculación de un coautor requiere confirmación; cancelar
+      no modifica el trabajo y un error se informa sin quitarlo de la vista.
 - [x] CA-05: El formulario valida campos obligatorios y reglas aplicables de
       palabras clave.
 - [x] CA-06: Guardar crea o actualiza un trabajo `NOT_SUBMITTED` completo sin

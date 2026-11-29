@@ -78,9 +78,15 @@ export interface UpdatePaperRequest {
   summary: string;
 }
 
+export interface UpdatePaperAuthorRequest {
+  userCode: string;
+  authorOrder: number;
+  isPresentator: boolean;
+}
+
 export interface PaperSubmissionFormValues {
   title: string;
   thematicArea: string;
-  keywords: string;
+  keywords: string[];
   summary: string;
 }

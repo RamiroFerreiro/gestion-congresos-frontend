@@ -48,9 +48,9 @@ es común a todos los roles.
 - Un congreso deshabilitado se muestra, pero no ofrece acciones operativas.
 - `LISTENER` y `EXPOSITOR` con institución completa continúan al Inicio del
   participante.
-- `ADMINISTRATOR` y `SUPER_ADMIN` muestran las acciones administrativas de la
-  referencia visual deshabilitadas hasta contar con sus vistas reales.
-- `EVALUATOR` muestra una acción deshabilitada hasta contar con su espacio.
+- Cada tarjeta ofrece una única acción principal según el estado y el rol.
+- `ADMINISTRATOR` y `SUPER_ADMIN` acceden al inicio administrativo del congreso.
+- `EVALUATOR` accede a la bandeja de evaluación mientras no exista una Home propia.
 - El catálogo sólo muestra congresos habilitados y conserva las reglas vigentes
   de inscripción.
 
@@ -73,8 +73,9 @@ La pantalla tiene estados de carga, error con reintento y vacío con acceso a
 Ruta: `/congresses`.
 
 Es el catálogo general de congresos habilitados. Un usuario sin participación
-puede iniciar su inscripción; una participación existente muestra su acción
-correspondiente o un acceso a Mis congresos.
+puede iniciar su inscripción cuando esté abierta. Si ya participa, la única
+acción de la tarjeta conduce al mismo destino que en Mis congresos, o permite
+completar su institución si está pendiente.
 
 El login y el enlace global «Mis congresos» llevan a `/my-congresses`.
 
@@ -110,6 +111,8 @@ trabajos ni información de otros participantes.
 - [ ] Una institución pendiente puede completarse.
 - [ ] LISTENER y EXPOSITOR elegibles acceden al Inicio del participante.
 - [ ] No hay navegación rota para administración ni evaluación.
+- [ ] Cada tarjeta muestra como máximo una acción principal y usa el destino
+      correspondiente al rol tanto en Mis congresos como en el catálogo.
 - [ ] El catálogo permite explorar congresos habilitados e iniciar inscripción.
 - [ ] Inscripción y actualización de institución refrescan ambas vistas.
 - [ ] La interfaz respeta la captura aprobada a 1366 × 768 y 1920 × 1080.

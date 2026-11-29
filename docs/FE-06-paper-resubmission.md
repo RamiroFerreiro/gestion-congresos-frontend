@@ -89,6 +89,8 @@ modificar autores.
 - RN-05: Las reglas de área temática y palabras clave son las configuradas por
   el congreso. Al reenviar se requieren título, área, resumen y el mínimo de
   palabras clave correspondiente.
+- Las palabras clave se editan como etiquetas mediante el mismo control de FE-04;
+  al guardar o reenviar se incorpora también el texto pendiente válido.
 - RN-06: Si el backend devuelve `409` por solicitudes pendientes, se informa el
   conflicto sin descartarlas ni reintentar la operación.
 - RN-07: En simple ciego se muestra el evaluador sólo si el backend lo entrega;
@@ -105,7 +107,7 @@ modificar autores.
 | Detalle del trabajo          | `GET /api/papers/{paperCode}`                       | Disponible |
 | Historial liberado           | `GET /api/evaluations/paper/{paperCode}`            | Disponible |
 | Actualizar metadatos         | `PUT /api/papers/{paperCode}`                       | Disponible |
-| Agregar/quitar palabra clave | Endpoints individuales de palabras clave            | Disponible |
+| Reemplazar palabras clave    | `PUT /api/papers/{paperCode}/keywords`              | Disponible |
 | Reenviar trabajo             | `PATCH /api/papers/{paperCode}/submit`              | Disponible |
 
 El formulario reutiliza React Hook Form, Zod, Axios y TanStack Query ya

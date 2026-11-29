@@ -9,14 +9,7 @@ interface SchemaOptions {
 }
 
 function normalized(value: string) {
-  return value.trim().toLocaleLowerCase("es-AR");
-}
-
-export function parseKeywords(rawKeywords: string): string[] {
-  return rawKeywords
-    .split(",")
-    .map((keyword) => keyword.trim())
-    .filter(Boolean);
+  return value.replace(/\s+/gu, " ").trim().toLocaleLowerCase("es-AR");
 }
 
 export function getSummaryText(summary: string) {
@@ -40,7 +33,7 @@ export function createPaperSubmissionSchema(
         .string()
         .trim()
         .min(1, "El área temática es obligatoria."),
-      keywords: z.string().trim().min(1, "Ingresá al menos una palabra clave."),
+      keywords: z.array(z.string().trim().min(1)).min(1, "Ingresá al menos una palabra clave."),
       summary: z
         .string()
         .refine(
@@ -57,7 +50,7 @@ export function createPaperSubmissionSchema(
         });
       }
 
-      const keywords = parseKeywords(values.keywords);
+      const keywords = values.keywords;
       const uniqueKeywords = new Set(keywords.map(normalized));
 
       if (keywords.length === 0) {
@@ -92,8 +85,8 @@ export function createPaperSubmissionSchema(
         });
       }
 
-      if (rules.keywordRepetition) {
-        const title = normalized(values.title);
+      if (!rules.keywordRepetition) {
+        const title = values.title.toLocaleLowerCase("es-AR");
         const repeatedInTitle = keywords.some((keyword) =>
           title.includes(normalized(keyword)),
         );

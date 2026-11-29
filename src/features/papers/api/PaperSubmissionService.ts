@@ -6,6 +6,7 @@ import type {
   PaperDetail,
   PaperEvaluation,
   UpdatePaperRequest,
+  UpdatePaperAuthorRequest,
 } from "../types/paperSubmission";
 
 const congressPath = (code: string) =>
@@ -52,19 +53,9 @@ export const PaperSubmissionService = {
     return (await api.put<PaperDetail>(paperPath(paperCode), payload)).data;
   },
 
-  async addKeyword(paperCode: string, keyword: string) {
+  async replaceKeywords(paperCode: string, keywords: string[]) {
     return (
-      await api.post<string[]>(`${paperPath(paperCode)}/keywords`, undefined, {
-        params: { keyword },
-      })
-    ).data;
-  },
-
-  async removeKeyword(paperCode: string, keyword: string) {
-    return (
-      await api.delete<string[]>(`${paperPath(paperCode)}/keywords`, {
-        params: { keyword },
-      })
+      await api.put<string[]>(`${paperPath(paperCode)}/keywords`, { keywords })
     ).data;
   },
 
@@ -73,6 +64,12 @@ export const PaperSubmissionService = {
       await api.delete<PaperDetail["authors"]>(
         `${paperPath(paperCode)}/authors/${encodeURIComponent(userCode)}`,
       )
+    ).data;
+  },
+
+  async updateAuthors(paperCode: string, authors: UpdatePaperAuthorRequest[]) {
+    return (
+      await api.put<PaperDetail["authors"]>(`${paperPath(paperCode)}/authors`, authors)
     ).data;
   },
 
