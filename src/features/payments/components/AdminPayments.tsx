@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import {
   Alert,
@@ -36,6 +36,7 @@ export default function AdminPayments({
   userId: number;
   free: boolean;
 }) {
+  const navigate = useNavigate();
   const [page, setPage] = useState(0);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -231,7 +232,21 @@ export default function AdminPayments({
                           .map((author) => author.fullName)
                           .join("; ");
                     return (
-                      <TableRow key={paper.code}>
+                      <TableRow
+                        key={paper.code}
+                        hover
+                        onClick={() =>
+                          navigate(
+                            `/congresses/${encodeURIComponent(congressCode)}/papers/${encodeURIComponent(paper.code)}`,
+                            {
+                              state: {
+                                from: `/congresses/${encodeURIComponent(congressCode)}/payments`,
+                              },
+                            },
+                          )
+                        }
+                        sx={{ cursor: "pointer" }}
+                      >
                         <TableCell
                           sx={{
                             fontFamily: "var(--font-mono)",
@@ -300,24 +315,40 @@ export default function AdminPayments({
                           )}
                         </TableCell>
                         <TableCell>
-                          {free ? (
-                            <Button
-                              component="a"
-                              href="#abstract-book"
-                              size="small"
-                            >
-                              Ver libro
-                            </Button>
-                          ) : (
+                          <Stack direction="row" spacing={1}>
+                            {free ? (
+                              <Button
+                                component="a"
+                                href="#abstract-book"
+                                size="small"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                Ver libro
+                              </Button>
+                            ) : (
+                              <Button
+                                component={RouterLink}
+                                to={`/congresses/${encodeURIComponent(congressCode)}/payments/${encodeURIComponent(paper.code)}`}
+                                variant="outlined"
+                                size="small"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                Ver comprobante
+                              </Button>
+                            )}
                             <Button
                               component={RouterLink}
-                              to={`/congresses/${encodeURIComponent(congressCode)}/payments/${encodeURIComponent(paper.code)}`}
+                              to={`/congresses/${encodeURIComponent(congressCode)}/papers/${encodeURIComponent(paper.code)}`}
+                              state={{
+                                from: `/congresses/${encodeURIComponent(congressCode)}/payments`,
+                              }}
                               variant="outlined"
                               size="small"
+                              onClick={(e) => e.stopPropagation()}
                             >
                               Ver comprobante
                             </Button>
-                          )}
+                          </Stack>
                         </TableCell>
                       </TableRow>
                     );

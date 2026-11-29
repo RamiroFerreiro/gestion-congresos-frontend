@@ -372,6 +372,22 @@ export default function PaperDetailPage() {
     retry: false,
   });
 
+  const isAdmin =
+    user?.superAdmin === true ||
+    (participation.data?.active === true &&
+      participation.data?.role === "ADMINISTRATOR");
+  const fromPath = (location.state as { from?: string } | null)?.from;
+  const backTo =
+    fromPath ??
+    (isAdmin
+      ? `/congresses/${encodeURIComponent(congressCode)}/papers`
+      : inboxPath);
+  const backLabel = fromPath?.includes("/payments")
+    ? "← Volver a control de pagos"
+    : isAdmin
+      ? "← Volver a trabajos"
+      : "← Volver a Mis trabajos";
+
   if (!user) return null;
 
   if (!congressCode || !paperCode) {
@@ -494,14 +510,25 @@ export default function PaperDetailPage() {
             </Typography>
           )}
         </Box>
-        <Button
-          component={RouterLink}
-          to={inboxPath}
-          variant="outlined"
-          sx={{ flexShrink: 0 }}
-        >
-          ← Volver a Mis trabajos
-        </Button>
+        <Stack direction="row" spacing={1.5} sx={{ flexShrink: 0, flexWrap: "wrap" }}>
+          {paper.data.status === "ACCEPTED" && (
+            <Button
+              component={RouterLink}
+              to={`/congresses/${encodeURIComponent(congressCode)}/payments/${encodeURIComponent(paper.data.code)}`}
+              state={{ from: location.pathname }}
+              variant="contained"
+            >
+              Ver comprobante
+            </Button>
+          )}
+          <Button
+            component={RouterLink}
+            to={backTo}
+            variant="outlined"
+          >
+            {backLabel}
+          </Button>
+        </Stack>
       </Paper>
 
       <EvaluatedContent paper={paper.data} />
@@ -554,7 +581,7 @@ export default function PaperDetailPage() {
         {evaluations.isSuccess && (
           <EvaluationHistory evaluations={evaluations.data} />
         )}
-        {canShowCorrectionAction && (
+        {!isAdmin && canShowCorrectionAction && (
           <Box sx={{ mt: 2.5 }}>
             <Button
               component={RouterLink}
