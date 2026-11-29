@@ -346,7 +346,7 @@ export default function AdminPayments({
                               size="small"
                               onClick={(e) => e.stopPropagation()}
                             >
-                              Ver detalle
+                              Ver comprobante
                             </Button>
                           </Stack>
                         </TableCell>
