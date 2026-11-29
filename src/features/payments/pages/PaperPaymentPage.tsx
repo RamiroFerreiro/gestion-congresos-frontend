@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link as RouterLink, useParams } from "react-router-dom";
+import { Link as RouterLink, useLocation, useParams } from "react-router-dom";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,6 +44,7 @@ import ReceiptViewer from "../components/ReceiptViewer";
  */
 export default function PaperPaymentPage() {
   const { congressCode = "", paperCode = "" } = useParams();
+  const location = useLocation();
   const { user } = useAuth();
   const client = useQueryClient();
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
@@ -143,12 +144,17 @@ export default function PaperPaymentPage() {
   const isAdmin =
     user?.superAdmin === true || participant?.role === "ADMINISTRATOR";
 
-  const backTo = isAdmin
-    ? `/congresses/${encodeURIComponent(congressCode)}/payments`
-    : `/congresses/${encodeURIComponent(congressCode)}/my-papers`;
-  const backLabel = isAdmin
-    ? "Volver a control de pagos"
-    : "Volver a mis trabajos";
+  const fromPath = (location.state as { from?: string } | null)?.from;
+  const backTo =
+    fromPath ??
+    (isAdmin
+      ? `/congresses/${encodeURIComponent(congressCode)}/payments`
+      : `/congresses/${encodeURIComponent(congressCode)}/my-papers`);
+  const backLabel = fromPath
+    ? "Volver al detalle del trabajo"
+    : isAdmin
+      ? "Volver a control de pagos"
+      : "Volver a mis trabajos";
 
   // ── Estados de carga / error de la query principal ──────────────────────────
   if (!user || !congressCode || !paperCode) return null;

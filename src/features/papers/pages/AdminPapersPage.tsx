@@ -106,9 +106,10 @@ export default function AdminPapersPage() {
     setSearchParams({}, { replace: true });
   };
 
-  // Navegación temporal al detalle (redirige a /congresses hasta crear la vista de detalle)
-  const handleOpenPaperDetail = () => {
-    navigate("/congresses");
+  const handleOpenPaperDetail = (paperCode: string) => {
+    navigate(
+      `/congresses/${encodeURIComponent(congressCode)}/papers/${encodeURIComponent(paperCode)}`,
+    );
   };
 
   // 1. Obtener el congreso puntual por su código
@@ -443,7 +444,7 @@ export default function AdminPapersPage() {
                         <TableRow
                           key={paper.code}
                           hover
-                          onClick={handleOpenPaperDetail}
+                          onClick={() => handleOpenPaperDetail(paper.code)}
                           sx={{ cursor: "pointer" }}
                         >
                           <TableCell
@@ -506,7 +507,7 @@ export default function AdminPapersPage() {
                               variant="outlined"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleOpenPaperDetail();
+                                handleOpenPaperDetail(paper.code);
                               }}
                               sx={{ whiteSpace: "nowrap" }}
                             >
@@ -533,14 +534,6 @@ export default function AdminPapersPage() {
                   borderColor: "divider",
                 }}
               >
-                <Button
-                  variant="contained"
-                  size="small"
-                  onClick={() => navigate("/congresses")}
-                >
-                  Generar libro de resúmenes
-                </Button>
-
                 <TablePagination
                   component="div"
                   count={papersQuery.data.totalElements}
