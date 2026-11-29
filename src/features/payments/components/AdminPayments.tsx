@@ -315,7 +315,7 @@ export default function AdminPayments({
                               variant="outlined"
                               size="small"
                             >
-                              Ver detalle
+                              Ver comprobante
                             </Button>
                           )}
                         </TableCell>

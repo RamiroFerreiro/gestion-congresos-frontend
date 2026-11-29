@@ -12,48 +12,73 @@ import {
   Divider,
   Paper,
   Stack,
+  TextField,
   Typography,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import { useAuth } from "../../auth/context/AuthContext";
+import CongressService from "../../congresses/api/CongressService";
+import { abstractBookKey } from "../../abstract-book/lib/abstractBookQueries";
 import { PaymentService } from "../api/PaymentService";
 import { paymentRecordOptions } from "../lib/paymentQueries";
 import { getPaymentError } from "../lib/paymentErrors";
-import { receiptSchema, type ReceiptValues } from "../schemas/paymentSchemas";
+import {
+  receiptSchema,
+  reviewSchema,
+  type ReceiptValues,
+  type ReviewValues,
+} from "../schemas/paymentSchemas";
 import PaymentStatusChip from "../components/PaymentStatusChip";
 import ReceiptViewer from "../components/ReceiptViewer";
 
 /**
- * Pantalla de gestión del comprobante de pago para el expositor (autor principal).
+ * Pantalla de gestión y evaluación del comprobante de pago.
  * Ruta: /congresses/:congressCode/payments/:paperCode
  *
- * Secciones:
- *  1. Encabezado de navegación  → "Volver a mis trabajos"
- *  2. Título del trabajo        → paperCode + paperTitle
- *  3. Tarjeta de metadatos      → estado, monto, archivo, fecha, autor, observaciones
- *  4. Visor del comprobante     → ReceiptViewer inline (PDF/imagen + descarga)
- *  5. Sección de carga          → formulario de subida/reemplazo (solo si canUpload)
- *
- * Preparada para reutilización futura desde la vista del administrador:
- * - Las secciones 3 y 4 son de solo lectura y no dependen del rol.
- * - La sección 5 (carga) está aislada bajo su propia guarda `canUpload`.
- * - Se podrá agregar una sección 6 de acciones admin (Aprobar / Rechazar)
- *   sin necesidad de refactorizar las secciones existentes.
- *   TODO: admin actions — agregar prop `isAdmin` y bloque de revisión aquí.
+ * Comportamiento diferenciado por rol:
+ * - Expositor: visualiza el comprobante y puede subir/reemplazar el archivo si es autor principal
+ *   y el pago no está APPROVED.
+ * - Administrador / Súper Administrador: visualiza el comprobante y puede aprobarlo o rechazarlo
+ *   con observaciones (sin sección de carga/reemplazo).
  */
 export default function PaperPaymentPage() {
   const { congressCode = "", paperCode = "" } = useParams();
   const { user } = useAuth();
   const client = useQueryClient();
-  const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   const form = useForm<ReceiptValues>({ resolver: zodResolver(receiptSchema) });
   const selectedFile = useWatch({ control: form.control, name: "file" });
 
-  // ── Datos principales ────────────────────────────────────────────────────────
+  const reviewForm = useForm<ReviewValues>({
+    resolver: zodResolver(reviewSchema),
+    defaultValues: { status: "APPROVED", observations: "" },
+  });
+  const reviewStatus = useWatch({ control: reviewForm.control, name: "status" });
+  const reviewObservations = useWatch({
+    control: reviewForm.control,
+    name: "observations",
+  });
+
+  // ── Datos principales y participación en el congreso ─────────────────────────
   const options = paymentRecordOptions(user!.userId, congressCode, paperCode);
   const record = useQuery(options);
+
+  const participation = useQuery({
+    queryKey: ["congress-participation", user?.userId, congressCode],
+    queryFn: async ({ signal }) => {
+      try {
+        return (await CongressService.getMyParticipation(congressCode, signal))
+          .data;
+      } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 404) return null;
+        throw error;
+      }
+    },
+    enabled: Boolean(user && congressCode),
+    retry: false,
+  });
 
   const refresh = async () => {
     await Promise.all([
@@ -64,10 +89,16 @@ export default function PaperPaymentPage() {
       client.invalidateQueries({
         queryKey: ["participant-paper-inbox", user!.userId, congressCode],
       }),
+      client.invalidateQueries({
+        queryKey: ["accepted-payment-papers", user!.userId, congressCode],
+      }),
+      client.invalidateQueries({
+        queryKey: abstractBookKey(user!.userId, congressCode),
+      }),
     ]);
   };
 
-  // ── Mutación de subida ───────────────────────────────────────────────────────
+  // ── Mutación de subida (Expositor) ───────────────────────────────────────────
   const upload = useMutation({
     mutationFn: (values: ReceiptValues) =>
       PaymentService.upload(paperCode, values.file),
@@ -76,7 +107,7 @@ export default function PaperPaymentPage() {
         prev ? { ...prev, payment } : prev,
       );
       form.reset();
-      setUploadSuccess(
+      setActionSuccess(
         "Comprobante enviado correctamente. Está pendiente de revisión por la administración.",
       );
       await refresh();
@@ -86,12 +117,48 @@ export default function PaperPaymentPage() {
     },
   });
 
+  // ── Mutación de evaluación (Administrador) ───────────────────────────────────
+  const reviewMutation = useMutation({
+    mutationFn: (values: ReviewValues) =>
+      PaymentService.review(paperCode, values),
+    onSuccess: async (payment) => {
+      client.setQueryData(options.queryKey, (prev) =>
+        prev ? { ...prev, payment } : prev,
+      );
+      reviewForm.reset({ status: "APPROVED", observations: "" });
+      setActionSuccess(
+        payment.status === "APPROVED"
+          ? "Comprobante aprobado correctamente. El pago quedó verificado."
+          : "Comprobante rechazado. Se notificaron las observaciones.",
+      );
+      await refresh();
+    },
+    onError: () => {
+      void refresh();
+    },
+  });
+
+  // ── Rol y navegación de retorno ──────────────────────────────────────────────
+  const participant = participation.data?.active ? participation.data : null;
+  const isAdmin =
+    user?.superAdmin === true || participant?.role === "ADMINISTRATOR";
+
+  const backTo = isAdmin
+    ? `/congresses/${encodeURIComponent(congressCode)}/payments`
+    : `/congresses/${encodeURIComponent(congressCode)}/my-papers`;
+  const backLabel = isAdmin
+    ? "Volver a control de pagos"
+    : "Volver a mis trabajos";
+
   // ── Estados de carga / error de la query principal ──────────────────────────
   if (!user || !congressCode || !paperCode) return null;
 
-  if (record.isPending) {
+  if (record.isPending || participation.isPending) {
     return (
-      <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 2, py: 6 }}>
+      <Box
+        role="status"
+        sx={{ display: "flex", alignItems: "center", gap: 2, py: 6 }}
+      >
         <CircularProgress size={24} />
         <Typography>Consultando el comprobante…</Typography>
       </Box>
@@ -105,17 +172,21 @@ export default function PaperPaymentPage() {
       <Stack spacing={2}>
         <Button
           component={RouterLink}
-          to={`/congresses/${encodeURIComponent(congressCode)}/my-papers`}
+          to={backTo}
           startIcon={<ArrowBackIcon />}
           sx={{ alignSelf: "flex-start" }}
         >
-          Volver a mis trabajos
+          {backLabel}
         </Button>
         <Alert
           severity="error"
           action={
             !is403 && (
-              <Button color="inherit" size="small" onClick={() => void record.refetch()}>
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => void record.refetch()}
+              >
                 Reintentar
               </Button>
             )
@@ -127,7 +198,7 @@ export default function PaperPaymentPage() {
     );
   }
 
-  // ── Lógica de roles y permisos ───────────────────────────────────────────────
+  // ── Lógica de permisos ───────────────────────────────────────────────────────
   const { paper, payment } = record.data;
 
   const isMainAuthor = paper.authors.some(
@@ -137,27 +208,26 @@ export default function PaperPaymentPage() {
       a.email.toLowerCase() === user.email.toLowerCase(),
   );
 
-  const isCoauthor =
-    paper.authors.some(
-      (a) =>
-        !a.mainAuthor &&
-        a.status === "ACCEPTED" &&
-        a.email.toLowerCase() === user.email.toLowerCase(),
-    );
+  const isCoauthor = paper.authors.some(
+    (a) =>
+      !a.mainAuthor &&
+      a.status === "ACCEPTED" &&
+      a.email.toLowerCase() === user.email.toLowerCase(),
+  );
 
-  /**
-   * El expositor puede subir/reemplazar si:
-   * - El trabajo está ACCEPTED
-   * - Es el autor principal del trabajo
-   * - El pago no está APPROVED (definitivo)
-   */
   const canUpload =
+    !isAdmin &&
     paper.status === "ACCEPTED" &&
     isMainAuthor &&
     payment.status !== "APPROVED";
 
   const hasFile = payment.status !== null && payment.fileName !== null;
   const isReplacing = hasFile && canUpload;
+
+  const canEvaluate =
+    isAdmin &&
+    hasFile &&
+    (payment.status === "PENDING_APPROVAL" || payment.status === "REJECTED");
 
   // ── Helpers de formato ───────────────────────────────────────────────────────
   const formatDate = (iso: string | null) => {
@@ -184,16 +254,15 @@ export default function PaperPaymentPage() {
   // ── Render ───────────────────────────────────────────────────────────────────
   return (
     <Stack spacing={3} sx={{ maxWidth: 860, width: "100%", mx: "auto" }}>
-
       {/* ① Encabezado de navegación */}
       <Box>
         <Button
           component={RouterLink}
-          to={`/congresses/${encodeURIComponent(congressCode)}/my-papers`}
+          to={backTo}
           startIcon={<ArrowBackIcon />}
           sx={{ mb: 2 }}
         >
-          Volver a mis trabajos
+          {backLabel}
         </Button>
 
         {/* ② Título del trabajo */}
@@ -218,27 +287,31 @@ export default function PaperPaymentPage() {
         >
           {paper.title}
         </Typography>
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{ mt: 0.5 }}
-        >
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Comprobante de pago
         </Typography>
       </Box>
 
-      {/* Alerta de éxito tras subida */}
-      {uploadSuccess && (
-        <Alert severity="success" onClose={() => setUploadSuccess(null)}>
-          {uploadSuccess}
+      {/* Alerta de éxito tras subida o evaluación */}
+      {actionSuccess && (
+        <Alert severity="success" onClose={() => setActionSuccess(null)}>
+          {actionSuccess}
         </Alert>
       )}
 
       {/* ③ Tarjeta de metadatos + estado */}
-      <Paper variant="outlined" sx={{ p: 3, borderColor: "divider", borderRadius: 1 }}>
+      <Paper
+        variant="outlined"
+        sx={{ p: 3, borderColor: "divider", borderRadius: 1 }}
+      >
         <Stack
           direction="row"
-          sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 2, mb: 2 }}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            gap: 2,
+            mb: 2,
+          }}
         >
           <Typography component="h2" sx={{ fontWeight: 700, fontSize: "1rem" }}>
             Estado del pago
@@ -319,7 +392,7 @@ export default function PaperPaymentPage() {
           </Box>
         </Box>
 
-        {/* Observaciones del administrador — destacadas cuando hay rechazo */}
+        {/* Observaciones del administrador */}
         {payment.observations && (
           <Alert
             severity={payment.status === "REJECTED" ? "error" : "info"}
@@ -345,15 +418,23 @@ export default function PaperPaymentPage() {
         {/* Sin comprobante todavía */}
         {payment.status === null && (
           <Alert severity="info" sx={{ mt: 2.5 }}>
-            Todavía no se cargó ningún comprobante para este trabajo.
+            {isAdmin
+              ? "El expositor todavía no ha adjuntado ningún comprobante de pago para este trabajo."
+              : "Todavía no se cargó ningún comprobante para este trabajo."}
           </Alert>
         )}
       </Paper>
 
       {/* ④ Visor del comprobante — solo si existe un archivo */}
       {hasFile && (
-        <Paper variant="outlined" sx={{ p: 3, borderColor: "divider", borderRadius: 1 }}>
-          <Typography component="h2" sx={{ fontWeight: 700, fontSize: "1rem", mb: 2 }}>
+        <Paper
+          variant="outlined"
+          sx={{ p: 3, borderColor: "divider", borderRadius: 1 }}
+        >
+          <Typography
+            component="h2"
+            sx={{ fontWeight: 700, fontSize: "1rem", mb: 2 }}
+          >
             Comprobante cargado
           </Typography>
           <ReceiptViewer
@@ -364,10 +445,129 @@ export default function PaperPaymentPage() {
         </Paper>
       )}
 
-      {/* ⑤ Sección de carga / reemplazo — visible solo si canUpload */}
+      {/* ⑤ Sección de evaluación del administrador */}
+      {canEvaluate && (
+        <Paper
+          variant="outlined"
+          sx={{ p: 3, borderColor: "divider", borderRadius: 1 }}
+        >
+          <Typography
+            component="h2"
+            sx={{ fontWeight: 700, fontSize: "1rem", mb: 1 }}
+          >
+            Evaluación del comprobante
+          </Typography>
+          <Typography color="text.secondary" sx={{ mb: 2.5 }}>
+            Revisá el archivo adjunto y emití el dictamen correspondiente. Si
+            rechazás el comprobante, debés indicar el motivo para que el autor
+            pueda corregirlo.
+          </Typography>
+
+          <Box
+            component="form"
+            onSubmit={reviewForm.handleSubmit((values) => {
+              setActionSuccess(null);
+              reviewMutation.mutate(values);
+            })}
+            noValidate
+          >
+            <Stack spacing={2.5}>
+              {/* Selector de decisión */}
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                <Button
+                  type="button"
+                  variant={
+                    reviewStatus === "APPROVED" ? "contained" : "outlined"
+                  }
+                  color="success"
+                  disabled={reviewMutation.isPending}
+                  onClick={() => {
+                    reviewForm.setValue("status", "APPROVED", {
+                      shouldValidate: true,
+                    });
+                    reviewForm.clearErrors("observations");
+                  }}
+                >
+                  Aprobar comprobante
+                </Button>
+                <Button
+                  type="button"
+                  variant={
+                    reviewStatus === "REJECTED" ? "contained" : "outlined"
+                  }
+                  color="error"
+                  disabled={reviewMutation.isPending}
+                  onClick={() =>
+                    reviewForm.setValue("status", "REJECTED", {
+                      shouldValidate: true,
+                    })
+                  }
+                >
+                  Rechazar comprobante
+                </Button>
+              </Stack>
+
+              {/* Campo de observaciones */}
+              <TextField
+                {...reviewForm.register("observations")}
+                label={
+                  reviewStatus === "REJECTED"
+                    ? "Motivo del rechazo"
+                    : "Observaciones (opcional)"
+                }
+                required={reviewStatus === "REJECTED"}
+                fullWidth
+                multiline
+                minRows={3}
+                disabled={reviewMutation.isPending}
+                error={Boolean(reviewForm.formState.errors.observations)}
+                helperText={
+                  reviewForm.formState.errors.observations?.message ??
+                  `${(reviewObservations ?? "").length}/255 caracteres`
+                }
+                slotProps={{ htmlInput: { maxLength: 255 } }}
+              />
+
+              {reviewMutation.isError && (
+                <Alert severity="error">
+                  {getPaymentError(reviewMutation.error)}
+                </Alert>
+              )}
+
+              <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+                <Button
+                  type="submit"
+                  variant="contained"
+                  color={reviewStatus === "REJECTED" ? "error" : "primary"}
+                  disabled={reviewMutation.isPending || record.isFetching}
+                  startIcon={
+                    reviewMutation.isPending ? (
+                      <CircularProgress size={16} color="inherit" />
+                    ) : undefined
+                  }
+                >
+                  {reviewMutation.isPending
+                    ? "Guardando evaluación…"
+                    : reviewStatus === "REJECTED"
+                      ? "Confirmar rechazo"
+                      : "Confirmar aprobación"}
+                </Button>
+              </Box>
+            </Stack>
+          </Box>
+        </Paper>
+      )}
+
+      {/* ⑥ Sección de carga / reemplazo (solo Expositor autor principal) */}
       {canUpload && (
-        <Paper variant="outlined" sx={{ p: 3, borderColor: "divider", borderRadius: 1 }}>
-          <Typography component="h2" sx={{ fontWeight: 700, fontSize: "1rem", mb: 1 }}>
+        <Paper
+          variant="outlined"
+          sx={{ p: 3, borderColor: "divider", borderRadius: 1 }}
+        >
+          <Typography
+            component="h2"
+            sx={{ fontWeight: 700, fontSize: "1rem", mb: 1 }}
+          >
             {isReplacing ? "Reemplazar comprobante" : "Cargar comprobante"}
           </Typography>
 
@@ -388,14 +588,74 @@ export default function PaperPaymentPage() {
           <Box
             component="form"
             onSubmit={form.handleSubmit((values) => {
-              setUploadSuccess(null);
+              setActionSuccess(null);
               upload.mutate(values);
             })}
             noValidate
           >
-            <Stack spacing={2} sx={{ alignItems: "flex-start" }}>
-              {/* Selector de archivo estilizado */}
-              <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+            <Stack spacing={2}>
+              {/* Archivo seleccionado */}
+              {selectedFile && (
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontFamily: "var(--font-mono)",
+                      fontSize: "0.78rem",
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {selectedFile.name}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    · {Math.ceil(selectedFile.size / 1024)} KB
+                  </Typography>
+                  <Button
+                    size="small"
+                    color="inherit"
+                    disabled={upload.isPending}
+                    onClick={() => {
+                      form.reset();
+                      upload.reset();
+                    }}
+                    sx={{ minWidth: "auto", px: 0.75, fontSize: "0.72rem" }}
+                  >
+                    Quitar
+                  </Button>
+                </Box>
+              )}
+
+              {/* Error de validación del campo file */}
+              {form.formState.errors.file && (
+                <Typography role="alert" variant="body2" color="error">
+                  {form.formState.errors.file.message}
+                </Typography>
+              )}
+
+              {/* Error de la mutación */}
+              {upload.isError && (
+                <Alert severity="error">{getPaymentError(upload.error)}</Alert>
+              )}
+
+              {/* Fila inferior: Seleccionar archivo (izq) y Subir/Reemplazar (der) */}
+              <Box
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 2,
+                  width: "100%",
+                  pt: 0.5,
+                }}
+              >
                 <Button
                   component="label"
                   variant="outlined"
@@ -410,89 +670,49 @@ export default function PaperPaymentPage() {
                     hidden
                     onChange={(e) => {
                       upload.reset();
-                      setUploadSuccess(null);
+                      setActionSuccess(null);
                       const selected = e.target.files?.[0];
                       if (selected)
-                        form.setValue("file", selected, { shouldValidate: true });
+                        form.setValue("file", selected, {
+                          shouldValidate: true,
+                        });
                       e.target.value = "";
                     }}
                   />
                 </Button>
 
-                {selectedFile && (
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        fontFamily: "var(--font-mono)",
-                        fontSize: "0.78rem",
-                        overflowWrap: "anywhere",
-                      }}
-                    >
-                      {selectedFile.name}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      · {Math.ceil(selectedFile.size / 1024)} KB
-                    </Typography>
-                    <Button
-                      size="small"
-                      color="inherit"
-                      disabled={upload.isPending}
-                      onClick={() => {
-                        form.reset();
-                        upload.reset();
-                      }}
-                      sx={{ minWidth: "auto", px: 0.75, fontSize: "0.72rem" }}
-                    >
-                      Quitar
-                    </Button>
-                  </Box>
-                )}
+                <Button
+                  type="submit"
+                  variant="contained"
+                  disabled={upload.isPending || record.isFetching}
+                  startIcon={
+                    upload.isPending ? (
+                      <CircularProgress size={16} color="inherit" />
+                    ) : undefined
+                  }
+                >
+                  {upload.isPending
+                    ? "Enviando…"
+                    : isReplacing
+                      ? "Reemplazar comprobante"
+                      : "Subir comprobante"}
+                </Button>
               </Box>
-
-              {/* Error de validación del campo file */}
-              {form.formState.errors.file && (
-                <Typography role="alert" variant="body2" color="error">
-                  {form.formState.errors.file.message}
-                </Typography>
-              )}
-
-              {/* Error de la mutación */}
-              {upload.isError && (
-                <Alert severity="error">
-                  {getPaymentError(upload.error)}
-                </Alert>
-              )}
-
-              {/* Botón de envío */}
-              <Button
-                type="submit"
-                variant="contained"
-                disabled={upload.isPending || record.isFetching}
-                startIcon={
-                  upload.isPending ? (
-                    <CircularProgress size={16} color="inherit" />
-                  ) : undefined
-                }
-              >
-                {upload.isPending
-                  ? "Enviando…"
-                  : isReplacing
-                    ? "Reemplazar comprobante"
-                    : "Subir comprobante"}
-              </Button>
             </Stack>
           </Box>
         </Paper>
       )}
 
       {/* Aviso para coautores (no mainAuthor) cuando el pago no está aprobado */}
-      {isCoauthor && !isMainAuthor && payment.status !== "APPROVED" && (
-        <Alert severity="info">
-          Solo el autor principal puede cargar o reemplazar el comprobante de
-          pago.
-        </Alert>
-      )}
+      {!isAdmin &&
+        isCoauthor &&
+        !isMainAuthor &&
+        payment.status !== "APPROVED" && (
+          <Alert severity="info">
+            Solo el autor principal puede cargar o reemplazar el comprobante de
+            pago.
+          </Alert>
+        )}
     </Stack>
   );
 }
