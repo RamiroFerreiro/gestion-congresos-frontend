@@ -73,6 +73,12 @@ export const PaperSubmissionService = {
     ).data;
   },
 
+  async transferMainAuthor(paperCode: string, userCode: string) {
+    return (await api.patch<PaperDetail["authors"]>(
+      `${paperPath(paperCode)}/authors/main-author/${encodeURIComponent(userCode)}/transfer`,
+    )).data;
+  },
+
   async submitPaper(paperCode: string, confirmDiscardPendingRequests = false) {
     return (
       await api.patch<PaperDetail>(

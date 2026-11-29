@@ -28,6 +28,8 @@ import { canManageCoauthorship } from "../lib/coauthorship";
 import { isAxiosError } from "axios";
 import {
   Link as RouterLink,
+  useLocation,
+  useNavigate,
   useParams,
   useSearchParams,
 } from "react-router-dom";
@@ -243,6 +245,9 @@ function CreatePaperButton({
 
 export default function PaperInboxPage() {
   const { congressCode = "" } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const routeNotice = location.state?.paperInboxNotice as string | undefined;
   const { user } = useAuth();
   const [requestsPaper, setRequestsPaper] = useState<ParticipantPaperSummary | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -369,6 +374,11 @@ export default function PaperInboxPage() {
 
   return (
     <Stack spacing={2.5} sx={{ width: "100%" }}>
+      {routeNotice && (
+        <Alert severity="success" onClose={() => navigate(`${location.pathname}${location.search}`, { replace: true, state: null })}>
+          {routeNotice}
+        </Alert>
+      )}
       <Box
         sx={{
           display: "flex",
