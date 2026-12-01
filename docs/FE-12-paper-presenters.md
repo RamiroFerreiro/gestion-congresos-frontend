@@ -72,7 +72,7 @@ un botón independiente de guardado de presentadores.
 - RN-04: La creación inicial registra al responsable como presentador.
 - RN-05: Las solicitudes pendientes no forman parte de la selección.
 - RN-06: El backend rechaza desvincular al último presentador persistido.
-- RN-07: El orden y la autoría principal no se modifican al guardar la selección.
+- RN-07: Al modificar únicamente la selección de presentadores, se conservan el orden y la autoría principal. FE-13 incorpora el reordenamiento explícito de coautores y la transferencia de responsabilidad.
 
 ## 7. Datos e integración
 
@@ -85,8 +85,8 @@ un botón independiente de guardado de presentadores.
 
 El detalle entrega `userCode`, `authorOrder`, `status`, `mainAuthor` y
 `presentator`. La actualización requiere una lista con todos los autores
-aceptados, cada uno con `userCode`, `authorOrder` e `isPresentator`; el orden
-existente debe conservarse. El backend valida el conjunto y el mínimo de
+aceptados, cada uno con `userCode`, `authorOrder` e `isPresentator`; si no se
+reordena explícitamente, se conserva el orden existente. El backend valida el conjunto y el mínimo de
 presentadores, y puede notificar a los autores cuyo indicador cambió.
 
 Los metadatos, palabras clave y autores se guardan mediante operaciones

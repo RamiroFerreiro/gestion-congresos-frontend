@@ -1,7 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   Link as RouterLink,
@@ -22,6 +24,7 @@ import {
   DialogContentText,
   DialogTitle,
   FormControlLabel,
+  IconButton,
   MenuItem,
   Paper,
   Snackbar,
@@ -154,9 +157,10 @@ interface PaperSubmissionFormProps {
   canRemoveAuthors: boolean;
   isSaving: boolean;
   isRemovingAuthor: boolean;
-  onSave: (values: PaperSubmissionFormValues, presenters: string[]) => Promise<void>;
-  onSubmitPaper: (values: PaperSubmissionFormValues, presenters: string[]) => Promise<void>;
+  onSave: (values: PaperSubmissionFormValues, presenters: string[], order: string[], baseline: string) => Promise<void>;
+  onSubmitPaper: (values: PaperSubmissionFormValues, presenters: string[], order: string[], baseline: string) => Promise<void>;
   onRemoveAuthor: (authorUserCode: string) => Promise<void>;
+  onTransferAuthor: (authorUserCode: string, baseline: string) => Promise<void>;
 }
 
 function getKeywordRule(congress: PaperCongressRules) {
@@ -238,6 +242,9 @@ function PaperAuthors({
   readOnly,
   isBusy,
   selectedPresenters,
+  authorOrder,
+  onMoveAuthor,
+  onTransferAuthor,
   onTogglePresenter,
   onRemoveAuthor,
 }: {
@@ -249,13 +256,16 @@ function PaperAuthors({
   readOnly: boolean;
   isBusy: boolean;
   selectedPresenters: string[];
+  authorOrder: string[];
+  onMoveAuthor: (userCode: string, direction: -1 | 1) => void;
+  onTransferAuthor: (userCode: string, fullName: string) => void;
   onTogglePresenter: (userCode: string, checked: boolean) => void;
   onRemoveAuthor: (authorUserCode: string) => Promise<void>;
 }) {
   const acceptedAuthors = paper
     ? [...paper.authors]
         .filter((author) => author.status === "ACCEPTED")
-        .sort((first, second) => first.authorOrder - second.authorOrder)
+        .sort((first, second) => authorOrder.indexOf(first.userCode) - authorOrder.indexOf(second.userCode))
     : [];
   const authors =
     acceptedAuthors.length > 0
@@ -269,6 +279,24 @@ function PaperAuthors({
             mainAuthor: true,
           },
         ];
+
+  const rowRefs = useRef(new Map<string, HTMLDivElement>());
+  const previousPositions = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    rowRefs.current.forEach((element, code) => {
+      const previous = previousPositions.current.get(code);
+      if (previous === undefined) return;
+      const offset = previous - element.getBoundingClientRect().top;
+      if (offset) element.animate([{ transform: `translateY(${offset}px)` }, { transform: "translateY(0)" }], { duration: 220, easing: "ease-out" });
+    });
+    previousPositions.current.clear();
+  }, [authorOrder]);
+
+  const moveAuthor = (code: string, direction: -1 | 1) => {
+    rowRefs.current.forEach((element, key) => previousPositions.current.set(key, element.getBoundingClientRect().top));
+    onMoveAuthor(code, direction);
+  };
 
   return (
     <Paper
@@ -304,14 +332,23 @@ function PaperAuthors({
             ? "Se muestran los autores aceptados. Los coautores se incorporan mediante solicitudes externas al trabajo."
             : "Al crear el borrador, figurás como autor responsable. Los demás autores podrán solicitar incorporarse al trabajo y deberás aceptar su solicitud."}
       </Typography>
+      {showAuthorActions && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+          Usá las flechas para ordenar los coautores. El responsable permanece primero y el orden se guarda junto con el borrador.
+        </Typography>
+      )}
       <Stack spacing={1.5} sx={{ mt: 2.25 }}>
-        {authors.map((author) => (
+        {authors.map((author, index) => (
           <Box
             key={author.userCode}
+            ref={(element: HTMLDivElement | null) => {
+              if (element) rowRefs.current.set(author.userCode, element);
+              else rowRefs.current.delete(author.userCode);
+            }}
             sx={{
               display: "grid",
               gridTemplateColumns: showAuthorActions
-                ? "minmax(0, 1fr) minmax(0, 1fr) auto auto"
+                ? "minmax(0, 1fr) minmax(0, 1fr) auto 80px 130px 40px"
                 : "minmax(0, 1fr) minmax(0, 1fr) auto",
               gap: 2,
               alignItems: "center",
@@ -348,6 +385,25 @@ function PaperAuthors({
               }
               label="Presentará el trabajo"
             />
+            {showAuthorActions && (
+              <Box sx={{ display: "flex" }}>
+                {!author.mainAuthor && (
+                  <>
+                    <IconButton aria-label={`Subir a ${author.fullName}`} disabled={!canRemoveAuthors || isBusy || index <= 1} onClick={() => moveAuthor(author.userCode, -1)}><ArrowUpwardIcon /></IconButton>
+                    <IconButton aria-label={`Bajar a ${author.fullName}`} disabled={!canRemoveAuthors || isBusy || index === authors.length - 1} onClick={() => moveAuthor(author.userCode, 1)}><ArrowDownwardIcon /></IconButton>
+                  </>
+                )}
+              </Box>
+            )}
+            {showAuthorActions && (
+              <Box>
+                {!author.mainAuthor && (
+                  <Button size="small" disabled={!canRemoveAuthors || isBusy} onClick={() => onTransferAuthor(author.userCode, author.fullName)}>
+                    Hacer responsable
+                  </Button>
+                )}
+              </Box>
+            )}
             {!author.mainAuthor && paper && showAuthorActions && (
               <Button
                 aria-label={`Quitar a ${author.fullName} del trabajo`}
@@ -435,8 +491,16 @@ function PaperSubmissionForm({
   onSave,
   onSubmitPaper,
   onRemoveAuthor,
+  onTransferAuthor,
 }: PaperSubmissionFormProps) {
   const [pendingKeyword, setPendingKeyword] = useState("");
+  const [transferTarget, setTransferTarget] = useState<{ userCode: string; fullName: string } | null>(null);
+  const [transferWarning, setTransferWarning] = useState(false);
+  const authorBaseline = useRef(paper ? acceptedAuthorSnapshot(paper.authors) : "");
+  const [selectedOrder, setSelectedOrder] = useState<string[]>(() =>
+    paper?.authors.filter((author) => author.status === "ACCEPTED")
+      .sort((a, b) => a.authorOrder - b.authorOrder).map((author) => author.userCode) ?? [],
+  );
   const [selectedPresenters, setSelectedPresenters] = useState<string[]>(() =>
     paper?.authors
       .filter((author) => author.status === "ACCEPTED" && author.presentator)
@@ -517,7 +581,7 @@ function PaperSubmissionForm({
       return;
     }
 
-    await onSubmitPaper(values, activePresenters);
+    await onSubmitPaper(values, activePresenters, activeOrder, authorBaseline.current);
   };
   const isBusy = isSaving || isRemovingAuthor;
   const isCorrection = mode === "correction";
@@ -529,6 +593,19 @@ function PaperSubmissionForm({
   const activePresenters = selectedPresenters.filter((code) =>
     acceptedCodes.has(code),
   );
+  const activeOrder = [
+    ...selectedOrder.filter((code) => acceptedCodes.has(code)),
+    ...[...acceptedCodes].filter((code) => !selectedOrder.includes(code)),
+  ];
+  useEffect(() => {
+    if (!paper) return;
+    const accepted = paper.authors.filter((author) => author.status === "ACCEPTED").sort((a, b) => a.authorOrder - b.authorOrder);
+    const codes = new Set(accepted.map((author) => author.userCode));
+    const order = [...selectedOrder.filter((code) => codes.has(code)), ...[...codes].filter((code) => !selectedOrder.includes(code))];
+    if (accepted.every((author, index) => order[index] === author.userCode && selectedPresenters.includes(author.userCode) === author.presentator) && accepted.length === order.length) {
+      authorBaseline.current = acceptedAuthorSnapshot(paper.authors);
+    }
+  }, [paper, selectedOrder, selectedPresenters]);
   const selectionEmpty = !!paper && activePresenters.length === 0;
   const cancelPath = paper
     ? `/congresses/${encodeURIComponent(paper.congressCode)}/papers/${encodeURIComponent(paper.code)}`
@@ -690,10 +767,31 @@ function PaperSubmissionForm({
         responsibleAuthor={responsibleAuthor}
         paper={paper}
         canRemoveAuthors={canRemoveAuthors}
-        showAuthorActions={!!paper && !isCorrection}
+        showAuthorActions={!!paper && !isCorrection && paper.status === "NOT_SUBMITTED" && canRemoveAuthors}
         readOnly={isCorrection}
         isBusy={isBusy}
         selectedPresenters={activePresenters}
+        authorOrder={activeOrder}
+        onTransferAuthor={(userCode, fullName) => {
+          if (!paper) return;
+          const values = form.getValues();
+          const authors = paper.authors.filter((author) => author.status === "ACCEPTED");
+          const hasChanges = values.title !== paper.title || values.thematicArea !== paper.thematicArea || values.summary !== paper.summary || JSON.stringify(values.keywords) !== JSON.stringify(paper.keywords) || !!pendingKeyword.trim() || authors.some((author) => activePresenters.includes(author.userCode) !== author.presentator || activeOrder.indexOf(author.userCode) + 1 !== author.authorOrder) || acceptedAuthorSnapshot(paper.authors) !== authorBaseline.current;
+          if (hasChanges) {
+            setTransferWarning(true);
+            return;
+          }
+          setTransferWarning(false);
+          setTransferTarget({ userCode, fullName });
+        }}
+        onMoveAuthor={(code, direction) => {
+          const index = activeOrder.indexOf(code);
+          const target = index + direction;
+          if (index <= 0 || target <= 0 || target >= activeOrder.length) return;
+          const next = [...activeOrder];
+          [next[index], next[target]] = [next[target], next[index]];
+          setSelectedOrder(next);
+        }}
         onTogglePresenter={(userCode, checked) =>
           setSelectedPresenters((current) =>
             checked
@@ -703,6 +801,25 @@ function PaperSubmissionForm({
         }
         onRemoveAuthor={onRemoveAuthor}
       />
+      {transferWarning && (
+        <Alert severity="warning" onClose={() => setTransferWarning(false)}>
+          Guardá los cambios pendientes del trabajo, incluidos el orden y los presentadores, antes de transferir la responsabilidad.
+        </Alert>
+      )}
+      <Dialog open={!!transferTarget} onClose={isBusy ? undefined : () => setTransferTarget(null)} aria-labelledby="transfer-author-title" aria-describedby="transfer-author-description">
+        <DialogTitle id="transfer-author-title">Transferir responsabilidad</DialogTitle>
+        <DialogContent>
+          <DialogContentText id="transfer-author-description">
+            ¿Querés que {transferTarget?.fullName} sea el nuevo autor responsable? Seguirás siendo coautor, pero dejarás de poder editar y enviar este borrador.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={isBusy} onClick={() => setTransferTarget(null)}>Cancelar</Button>
+          <Button variant="contained" disabled={isBusy || !canRemoveAuthors} onClick={() => {
+            if (transferTarget) void onTransferAuthor(transferTarget.userCode, authorBaseline.current).then(() => setTransferTarget(null));
+          }}>Transferir responsabilidad</Button>
+        </DialogActions>
+      </Dialog>
       {!isCorrection && selectionEmpty && (
         <Alert severity="error">Seleccioná al menos un presentador.</Alert>
       )}
@@ -753,7 +870,7 @@ function PaperSubmissionForm({
           disabled={
             !canSave || isBusy || (!isCorrection && selectionEmpty)
           }
-          onClick={() => submitWithPendingKeyword((values) => onSave(values, activePresenters))}
+          onClick={() => submitWithPendingKeyword((values) => onSave(values, activePresenters, activeOrder, authorBaseline.current))}
         >
           {isCorrection ? "Guardar cambios" : "Guardar borrador"}
         </Button>
@@ -843,6 +960,10 @@ export default function PaperSubmissionPage() {
       paperCode: string;
       authorUserCode: string;
     }) => PaperSubmissionService.removeAuthor(code, authorUserCode),
+  });
+  const transferAuthor = useMutation({
+    mutationFn: ({ paperCode: code, authorUserCode }: { paperCode: string; authorUserCode: string }) =>
+      PaperSubmissionService.transferMainAuthor(code, authorUserCode),
   });
   const submitPaper = useMutation({
     mutationFn: ({
@@ -988,6 +1109,7 @@ export default function PaperSubmissionPage() {
     createPaper.isPending ||
     updatePaper.isPending ||
     removeAuthor.isPending ||
+    transferAuthor.isPending ||
     submitPaper.isPending ||
     isRedirectingAfterSubmission;
   const displayedNotice = notice ?? routeNotice;
@@ -1060,6 +1182,8 @@ export default function PaperSubmissionPage() {
   const persistExistingDraft = async (
     values: PaperSubmissionFormValues,
     presenters: string[],
+    order: string[],
+    baseline: string,
   ) => {
     if (!paper.data) return;
 
@@ -1069,7 +1193,7 @@ export default function PaperSubmissionPage() {
     try {
       if (!isCorrection) {
         const latestPaper = await PaperSubmissionService.getPaper(currentPaper.code);
-        if (acceptedAuthorSnapshot(latestPaper.authors) !== acceptedAuthorSnapshot(currentPaper.authors)) {
+        if (acceptedAuthorSnapshot(latestPaper.authors) !== baseline || acceptedAuthorSnapshot(latestPaper.authors) !== acceptedAuthorSnapshot(currentPaper.authors)) {
           throw new DraftSaveError(
             "Los autores o presentadores cambiaron. Revisá la lista actualizada y tu selección antes de volver a guardar.",
           );
@@ -1080,11 +1204,12 @@ export default function PaperSubmissionPage() {
         const selectionChanged = authors.some(
           (author) => author.presentator !== presenters.includes(author.userCode),
         );
-        if (selectionChanged) {
+        const orderChanged = authors.some((author) => order.indexOf(author.userCode) + 1 !== author.authorOrder);
+        if (selectionChanged || orderChanged) {
           mutationStarted = true;
           await PaperSubmissionService.updateAuthors(
             currentPaper.code,
-            presenterUpdates(authors, presenters),
+            presenterUpdates(authors, presenters, order),
           );
         }
       }
@@ -1137,12 +1262,12 @@ export default function PaperSubmissionPage() {
       throw error;
     }
   };
-  const handleSave = async (values: PaperSubmissionFormValues, presenters: string[]) => {
+  const handleSave = async (values: PaperSubmissionFormValues, presenters: string[], order: string[], baseline: string) => {
     if (isBusy) return;
     setIsPersistingDraft(true);
     try {
       if (paper.data) {
-        await persistExistingDraft(values, presenters);
+        await persistExistingDraft(values, presenters, order, baseline);
         setNotice({
           message: isCorrection
             ? "Los cambios de la corrección se guardaron correctamente."
@@ -1165,12 +1290,12 @@ export default function PaperSubmissionPage() {
       setIsPersistingDraft(false);
     }
   };
-  const handleSubmitPaper = async (values: PaperSubmissionFormValues, presenters: string[]) => {
+  const handleSubmitPaper = async (values: PaperSubmissionFormValues, presenters: string[], order: string[], baseline: string) => {
     if (isBusy) return;
     setIsPersistingDraft(true);
     try {
       if (paper.data) {
-        await persistExistingDraft(values, presenters);
+        await persistExistingDraft(values, presenters, order, baseline);
         if (isCorrection) {
           await submitPaper.mutateAsync({ paperCode: paper.data.code });
           navigate(detailPath(paper.data.code), {
@@ -1208,6 +1333,27 @@ export default function PaperSubmissionPage() {
     );
     if (!author || !canRemoveAuthors) return;
     setAuthorToRemove({ userCode: author.userCode, fullName: author.fullName });
+  };
+  const handleTransferAuthor = async (authorUserCode: string, baseline: string) => {
+    if (!paper.data || !canRemoveAuthors || isBusy) return;
+    setIsPersistingDraft(true);
+    try {
+      const latest = await PaperSubmissionService.getPaper(paper.data.code);
+      if (latest.status !== "NOT_SUBMITTED" || acceptedAuthorSnapshot(latest.authors) !== baseline || !latest.authors.some((author) => author.mainAuthor && author.userCode === participant.user.code) || !latest.authors.some((author) => author.userCode === authorUserCode && author.status === "ACCEPTED" && !author.mainAuthor)) {
+        throw new DraftSaveError("El trabajo o sus autores cambiaron. Recargá la página y revisá los datos antes de transferir la responsabilidad.");
+      }
+      await transferAuthor.mutateAsync({ paperCode: paper.data.code, authorUserCode });
+      void queryClient.invalidateQueries({ queryKey: ["participant-paper-inbox", user.userId, congressCode] });
+      void queryClient.invalidateQueries({ queryKey: paperQueryKey });
+      navigate(inboxPath, { replace: true, state: { paperInboxNotice: "La responsabilidad se transfirió correctamente. Seguís siendo coautor del trabajo." } });
+    } catch (error) {
+      const message = isAxiosError<{ message?: string }>(error) && error.response?.status === 403
+        ? "Ya no tenés permisos para transferir la responsabilidad de este trabajo."
+        : error instanceof DraftSaveError ? error.message : getMutationError(error);
+      setNotice({ message, severity: "error" });
+    } finally {
+      setIsPersistingDraft(false);
+    }
   };
   const confirmRemoveAuthor = async () => {
     if (!paper.data || !authorToRemove || !canRemoveAuthors || isBusy) return;
@@ -1299,6 +1445,7 @@ export default function PaperSubmissionPage() {
         onSave={handleSave}
         onSubmitPaper={handleSubmitPaper}
         onRemoveAuthor={handleRemoveAuthor}
+        onTransferAuthor={handleTransferAuthor}
       />
       <Dialog
         open={!!authorToRemove}
