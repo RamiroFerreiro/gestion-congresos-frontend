@@ -6,9 +6,13 @@ export interface Congress {
 
 export type { CreateCongressRequest } from "./createCongress";
 
-export interface UpdateCongressRequest {
-  name: string;
-}
+export type UpdateCongressRequest = Omit<
+  import("./createCongress").CreateCongressRequest,
+  "abstractAmount" | "abstractCurrency" | "bankDetailRequestDTO"
+> & {
+  abstractAmount: null;
+  abstractCurrency: null;
+};
 
 export type CongressRole = string;
 
@@ -33,6 +37,13 @@ export interface CongressDetails extends AvailableCongress {
   free: boolean;
   singleBlind: boolean;
   contactMail: string;
+  maxNumberOfAuthors: number | null;
+  minKeywords: number | null;
+  maxKeywords: number | null;
+  keywordRepetition: boolean;
+  evaluationReleaseMode: "IMMEDIATE" | "BATCH";
+  plannedEvaluationReleaseDate: string | null;
+  lastEvaluationReleaseDate: string | null;
 }
 
 export type ParticipantRole =

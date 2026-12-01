@@ -61,8 +61,11 @@ class CongressService {
     return api.patch<void>(`/api/congresses/${congressId}/enable`);
   }
 
-  updateCongress(congressId: number, payload: UpdateCongressRequest) {
-    return api.put<Congress>(`/api/congresses/${congressId}`, payload);
+  updateCongress(congressCode: string, payload: UpdateCongressRequest) {
+    return api.put<CongressDetails>(
+      `/api/congresses/${encodeURIComponent(congressCode)}`,
+      payload,
+    );
   }
 
   listParticipantsByCongressAndRole(congressId: number, role?: CongressRole) {

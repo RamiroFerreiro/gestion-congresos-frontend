@@ -8,6 +8,7 @@ interface Props {
   onBlur: () => void;
   inputRef: (instance: HTMLInputElement | null) => void;
   error?: string;
+  disabled?: boolean;
 }
 
 export default function CongressLimitField({
@@ -18,6 +19,7 @@ export default function CongressLimitField({
   onBlur,
   inputRef,
   error,
+  disabled = false,
 }: Props) {
   return (
     <Box
@@ -39,6 +41,7 @@ export default function CongressLimitField({
       </Box>
       <Box sx={{ display: "flex", alignItems: "flex-start", flexShrink: 0 }}>
         <Button
+          disabled={disabled}
           type="button"
           aria-label={`Reducir ${label.toLowerCase()}`}
           onClick={() => onChange(Math.max(1, (value ?? 1) - 1))}
@@ -47,6 +50,7 @@ export default function CongressLimitField({
           −
         </Button>
         <TextField
+          disabled={disabled}
           id={id}
           name={id}
           type="number"
@@ -65,6 +69,7 @@ export default function CongressLimitField({
           sx={{ width: error ? 220 : 85 }}
         />
         <Button
+          disabled={disabled}
           type="button"
           aria-label={`Aumentar ${label.toLowerCase()}`}
           onClick={() => onChange(Math.min(2147483647, (value ?? 0) + 1))}

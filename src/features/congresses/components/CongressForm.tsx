@@ -45,6 +45,7 @@ import {
 } from "../schemas/createCongressSchema";
 import CongressLimitField from "./CongressLimitField";
 import CongressDateTimeField from "./CongressDateTimeField";
+import CongressAnonymityHelp from "./CongressAnonymityHelp";
 
 const datePickerLocaleText = {
   ...esES.components.MuiLocalizationProvider.defaultProps.localeText,
@@ -174,6 +175,7 @@ export default function CongressForm({
   const areas = useFieldArray({ control, name: "thematicAreas" });
   const paid = useWatch({ control, name: "paid" });
   const releaseMode = useWatch({ control, name: "evaluationReleaseMode" });
+  const singleBlind = useWatch({ control, name: "singleBlind" });
   // La lectura durante el render suscribe al componente a los cambios de isDirty.
   const isDirty = formState.isDirty;
   const busy = isSubmitting || formState.isSubmitting;
@@ -676,6 +678,11 @@ export default function CongressForm({
                               fullWidth
                               size="small"
                               label="Tipo de anonimato"
+                              slotProps={{
+                                htmlInput: {
+                                  "aria-describedby": "creation-anonymity-help",
+                                },
+                              }}
                               name={field.name}
                               value={field.value ? "single" : "double"}
                               onBlur={field.onBlur}
@@ -690,6 +697,10 @@ export default function CongressForm({
                           )}
                         />
                       </Box>
+                      <CongressAnonymityHelp
+                        singleBlind={singleBlind}
+                        id="creation-anonymity-help"
+                      />
                       <Typography
                         variant="body2"
                         color="text.secondary"
