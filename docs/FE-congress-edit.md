@@ -6,6 +6,7 @@
 - **Estado:** frontend implementado y en validación; prueba de persistencia contra backend real pendiente de cuenta de prueba.
 - **Fecha de acuerdos:** 30/11/2026.
 - **Rama:** `feature/congress-edit`, desde `develop` actualizado.
+- **PR:** [#37 — Edición de congresos para SUPER_ADMIN y ADMINISTRATOR](https://github.com/RamiroFerreiro/gestion-congresos-frontend/pull/37), abierta hacia `develop` y pendiente de revisión.
 - **Referencias:** `SKILLS.md`, `docs/FRONTEND-WORKFLOW.md`, `docs/FRONTEND-STYLES-AND-ARCHITECTURE.md`, `docs/FE-03-super-admin-congresses.md` y el formulario de creación vigente.
 - **Referencia visual:** identidad C4T y referencias existentes de creación. La navegación lateral es una adaptación acordada para edición. Por pedido del responsable, se eliminaron las capturas de esta funcionalidad y no se generarán reemplazos hasta que se soliciten.
 - **Tarjeta:** [Texto para Trello](trello-congress-edit.md).
@@ -225,7 +226,7 @@ Se levantó el entorno de `gestion-congresos-deploy/docker-compose.yml`. El volu
 - [x] Limitaciones reales de integración documentadas.
 - [ ] Persistencia y permisos comprobados contra backend real con cuenta de prueba.
 - [ ] Revisión visual del responsable.
-- [ ] PR hacia `develop`, sin push directo ni merge local a `develop`.
+- [x] PR [#37](https://github.com/RamiroFerreiro/gestion-congresos-frontend/pull/37) abierta hacia `develop`, sin push directo ni merge local a `develop`.
 
 ### Evidencia y límites de validación
 
