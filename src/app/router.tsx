@@ -13,6 +13,7 @@ import CongressesPage from "../features/congresses/pages/CongressesPage";
 import MyCongressesPage from "../features/congresses/pages/MyCongressesPage";
 import CreateCongressPage from "../features/congresses/pages/CreateCongressPage";
 import AdminCongressHomePage from "../features/congresses/pages/AdminCongressHomePage";
+import EditCongressPage from "../features/congresses/pages/EditCongressPage";
 import PaperDetailPage from "../features/papers/pages/PaperDetailPage";
 import PaperInboxPage from "../features/papers/pages/PaperInboxPage";
 import CoauthorshipCatalogPage from "../features/papers/pages/CoauthorshipCatalogPage";
@@ -75,7 +76,10 @@ function AppRouter() {
       </Route>
 
       <Route element={<MainLayout />}>
-        <Route path="/congresses/:congressCode/coauthorship" element={<CoauthorshipCatalogPage />} />
+        <Route
+          path="/congresses/:congressCode/coauthorship"
+          element={<CoauthorshipCatalogPage />}
+        />
         <Route
           path="/congresses/:congressCode/reviewer-inbox"
           element={<ReviewerInboxPage />}
@@ -91,6 +95,10 @@ function AppRouter() {
         <Route path="/congresses" element={<CongressesPage />} />
         <Route path="/my-congresses" element={<MyCongressesPage />} />
         <Route path="/admin/congresses/new" element={<CreateCongressPage />} />
+        <Route
+          path="/admin/congresses/:congressCode/edit"
+          element={<EditCongressPage />}
+        />
         <Route
           path="/admin/congresses/:congressCode/home"
           element={<AdminCongressHomePage />}

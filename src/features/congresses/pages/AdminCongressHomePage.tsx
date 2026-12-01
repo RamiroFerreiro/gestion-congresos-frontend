@@ -120,14 +120,20 @@ export default function AdminCongressHomePage() {
             Resumen del congreso seleccionado: trabajos, evaluaciones y pagos.
           </Typography>
         </Box>
-        <Button
-          component={RouterLink}
-          to="/my-congresses"
-          variant="outlined"
-          sx={{ flexShrink: 0 }}
-        >
-          Cambiar congreso ↔
-        </Button>
+        <Stack direction="row" spacing={1.5} sx={{ flexShrink: 0 }}>
+          {dashboard.isSuccess && congress.isSuccess && !error && (
+            <Button
+              component={RouterLink}
+              to={`/admin/congresses/${encodeURIComponent(congressCode)}/edit`}
+              variant="contained"
+            >
+              Editar congreso
+            </Button>
+          )}
+          <Button component={RouterLink} to="/my-congresses" variant="outlined">
+            Cambiar congreso ↔
+          </Button>
+        </Stack>
       </Box>
       {!hasCode ? (
         <Alert severity="error">
