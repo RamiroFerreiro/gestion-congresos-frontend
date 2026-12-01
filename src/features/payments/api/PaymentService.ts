@@ -3,6 +3,7 @@ import { api } from "../../../lib/api";
 import type {
   AcceptedPapersPage,
   PaperPayment,
+  PaperBankDetailsResponse,
   PaymentCongress,
   PaymentPaper,
   PaymentRecord,
@@ -106,5 +107,31 @@ export const PaymentService = {
         { responseType: "blob", signal },
       )
     ).data;
+  },
+
+  async deleteReceipt(paperCode: string) {
+    await api.delete(`${paperPath(paperCode)}/payment`);
+  },
+
+  async getBankDetails(
+    paperCode: string,
+    signal?: AbortSignal,
+  ): Promise<PaperBankDetailsResponse | null> {
+    try {
+      return (
+        await api.get<PaperBankDetailsResponse>(
+          `/api/congress-bank-details/paper/${encodeURIComponent(paperCode)}`,
+          { signal },
+        )
+      ).data;
+    } catch (error) {
+      if (
+        isAxiosError(error) &&
+        (error.response?.status === 404 || error.response?.status === 400)
+      ) {
+        return null;
+      }
+      throw error;
+    }
   },
 };

@@ -9,6 +9,11 @@ import {
   Box,
   Button,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Divider,
   Paper,
   Stack,
@@ -31,6 +36,7 @@ import {
 } from "../schemas/paymentSchemas";
 import PaymentStatusChip from "../components/PaymentStatusChip";
 import ReceiptViewer from "../components/ReceiptViewer";
+import BankDetailsCard from "../components/BankDetailsCard";
 
 /**
  * Pantalla de gestión y evaluación del comprobante de pago.
@@ -48,6 +54,7 @@ export default function PaperPaymentPage() {
   const { user } = useAuth();
   const client = useQueryClient();
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   const form = useForm<ReceiptValues>({ resolver: zodResolver(receiptSchema) });
   const selectedFile = useWatch({ control: form.control, name: "file" });
@@ -131,6 +138,25 @@ export default function PaperPaymentPage() {
         payment.status === "APPROVED"
           ? "Comprobante aprobado correctamente. El pago quedó verificado."
           : "Comprobante rechazado. Se notificaron las observaciones.",
+      );
+      await refresh();
+    },
+    onError: () => {
+      void refresh();
+    },
+  });
+
+  // ── Mutación de eliminación (Expositor en PENDING_APPROVAL) ──────────────────
+  const deleteMutation = useMutation({
+    mutationFn: () => PaymentService.deleteReceipt(paperCode),
+    onSuccess: async () => {
+      setDeleteConfirmOpen(false);
+      form.reset();
+      client.removeQueries({
+        queryKey: ["payment-receipt", user!.userId, paperCode],
+      });
+      setActionSuccess(
+        "Comprobante eliminado correctamente. Podés subir un nuevo archivo.",
       );
       await refresh();
     },
@@ -229,6 +255,11 @@ export default function PaperPaymentPage() {
 
   const hasFile = payment.status !== null && payment.fileName !== null;
   const isReplacing = hasFile && canUpload;
+  const canDelete =
+    !isAdmin &&
+    isMainAuthor &&
+    hasFile &&
+    payment.status === "PENDING_APPROVAL";
 
   const canEvaluate =
     isAdmin &&
@@ -429,7 +460,29 @@ export default function PaperPaymentPage() {
               : "Todavía no se cargó ningún comprobante para este trabajo."}
           </Alert>
         )}
+
+        {/* Acción de eliminar comprobante (solo Expositor en PENDING_APPROVAL) */}
+        {canDelete && (
+          <Box sx={{ mt: 2.5, display: "flex", justifyContent: "flex-end" }}>
+            <Button
+              variant="outlined"
+              color="error"
+              size="small"
+              disabled={deleteMutation.isPending || upload.isPending}
+              onClick={() => {
+                deleteMutation.reset();
+                setActionSuccess(null);
+                setDeleteConfirmOpen(true);
+              }}
+            >
+              Eliminar comprobante
+            </Button>
+          </Box>
+        )}
       </Paper>
+
+      {/* ④ Datos bancarios y arancel del congreso */}
+      <BankDetailsCard userId={user.userId} paperCode={paperCode} />
 
       {/* ④ Visor del comprobante — solo si existe un archivo */}
       {hasFile && (
@@ -719,6 +772,51 @@ export default function PaperPaymentPage() {
             pago.
           </Alert>
         )}
+
+      {/* Diálogo de confirmación para eliminar comprobante */}
+      <Dialog
+        open={deleteConfirmOpen}
+        onClose={() => {
+          if (!deleteMutation.isPending) setDeleteConfirmOpen(false);
+        }}
+        aria-labelledby="delete-receipt-dialog-title"
+      >
+        <DialogTitle id="delete-receipt-dialog-title">
+          Eliminar comprobante
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            ¿Estás seguro de que deseas eliminar este comprobante? Esta acción
+            eliminará el archivo cargado.
+          </DialogContentText>
+          {deleteMutation.isError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {getPaymentError(deleteMutation.error)}
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => setDeleteConfirmOpen(false)}
+            disabled={deleteMutation.isPending}
+          >
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={deleteMutation.isPending}
+            startIcon={
+              deleteMutation.isPending ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : undefined
+            }
+            onClick={() => deleteMutation.mutate()}
+          >
+            {deleteMutation.isPending ? "Eliminando…" : "Confirmar eliminación"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 }

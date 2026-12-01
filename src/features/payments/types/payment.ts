@@ -49,3 +49,28 @@ export interface PaymentReview {
   status: "APPROVED" | "REJECTED";
   observations: string;
 }
+
+export interface CongressBankDetails {
+  congressBankDetailsId: number;
+  bankName: string;
+  accountHolder: string;
+  cbuCvu: string;
+  cuitCuil: string;
+  alias: string;
+  congressId: number;
+  createdAt: string;
+  createdBy: string;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+export interface PaperTypeDetails {
+  paperType: string;
+  amount: number;
+  currency: string;
+}
+
+export interface PaperBankDetailsResponse {
+  congressBankDetails: CongressBankDetails;
+  paperTypeDetails: PaperTypeDetails;
+}
