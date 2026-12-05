@@ -20,6 +20,7 @@ export function toCreateCongressRequest(
     startDate: localDateTime(data.startDate),
     endDate: localDateTime(data.endDate),
     maxNumberOfAuthors: data.maxNumberOfAuthors,
+    maxPapersPerMainAuthor: data.maxPapersPerMainAuthor,
     minKeywords: data.minKeywords,
     maxKeywords: data.maxKeywords,
     keywordRepetition: data.keywordRepetition,

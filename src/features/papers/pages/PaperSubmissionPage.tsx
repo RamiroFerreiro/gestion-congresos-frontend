@@ -41,6 +41,7 @@ import {
   type SubmissionAvailability,
 } from "../utils/submissionAvailability";
 import { acceptedAuthorSnapshot, presenterUpdates } from "../utils/paperPresenters";
+import { isPendingCoauthorshipConflict } from "../utils/submissionConflicts";
 import type {
   CreatePaperRequest,
   PaperCongressRules,
@@ -76,9 +77,6 @@ function getLoadError(error: unknown) {
 function getMutationError(error: unknown) {
   if (error instanceof DraftSaveError) return error.message;
   if (isAxiosError<{ message?: string }>(error)) {
-    if (error.response?.status === 409) {
-      return "El trabajo tiene solicitudes de coautoría pendientes.";
-    }
     if (error.response?.data?.message) return error.response.data.message;
   }
 
@@ -88,7 +86,8 @@ function getMutationError(error: unknown) {
 class DraftSaveError extends Error {}
 
 function hasPendingAuthorRequests(error: unknown) {
-  return isAxiosError(error) && error.response?.status === 409;
+  return isAxiosError<{ message?: string }>(error) &&
+    isPendingCoauthorshipConflict(error.response?.status, error.response?.data?.message);
 }
 
 function normalizeKeyword(keyword: string) {
@@ -228,6 +227,16 @@ function CongressRequirements({ congress }: { congress: PaperCongressRules }) {
             Hasta {congress.maxNumberOfAuthors} por trabajo
           </Typography>
         </Box>
+        <Box>
+          <Typography variant="body2" sx={{ fontWeight: 700 }}>
+            Trabajos por autor principal
+          </Typography>
+          <Typography variant="body2" sx={{ mt: 0.25 }}>
+            {congress.maxPapersPerMainAuthor == null
+              ? "Sin límite"
+              : `Hasta ${congress.maxPapersPerMainAuthor} en este congreso, incluidos los borradores.`}
+          </Typography>
+        </Box>
       </Box>
     </Paper>
   );
@@ -330,7 +339,7 @@ function PaperAuthors({
           ? "Los autores aceptados se conservan sin cambios durante la corrección del trabajo."
           : paper
             ? "Se muestran los autores aceptados. Los coautores se incorporan mediante solicitudes externas al trabajo."
-            : "Al crear el borrador, figurás como autor responsable. Los demás autores podrán solicitar incorporarse al trabajo y deberás aceptar su solicitud."}
+            : "Al guardar el borrador, figurás como autor responsable. Podrás recibir y gestionar solicitudes de coautoría desde la bandeja de trabajos."}
       </Typography>
       {showAuthorActions && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
@@ -494,6 +503,13 @@ function PaperSubmissionForm({
   onTransferAuthor,
 }: PaperSubmissionFormProps) {
   const [pendingKeyword, setPendingKeyword] = useState("");
+  const [pendingConfirmation, setPendingConfirmation] = useState<{
+    values: PaperSubmissionFormValues;
+    presenters: string[];
+    order: string[];
+    baseline: string;
+  } | null>(null);
+  const confirmingSubmission = useRef(false);
   const [transferTarget, setTransferTarget] = useState<{ userCode: string; fullName: string } | null>(null);
   const [transferWarning, setTransferWarning] = useState(false);
   const authorBaseline = useRef(paper ? acceptedAuthorSnapshot(paper.authors) : "");
@@ -581,7 +597,12 @@ function PaperSubmissionForm({
       return;
     }
 
-    await onSubmitPaper(values, activePresenters, activeOrder, authorBaseline.current);
+    setPendingConfirmation({
+      values,
+      presenters: activePresenters,
+      order: activeOrder,
+      baseline: authorBaseline.current,
+    });
   };
   const isBusy = isSaving || isRemovingAuthor;
   const isCorrection = mode === "correction";
@@ -823,6 +844,43 @@ function PaperSubmissionForm({
       {!isCorrection && selectionEmpty && (
         <Alert severity="error">Seleccioná al menos un presentador.</Alert>
       )}
+      <Dialog
+        open={!!pendingConfirmation}
+        onClose={isBusy ? undefined : () => setPendingConfirmation(null)}
+        aria-labelledby="confirm-submission-title"
+        aria-describedby="confirm-submission-description"
+      >
+        <DialogTitle id="confirm-submission-title">
+          {isCorrection ? "Confirmar reenvío" : "Confirmar envío"}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText id="confirm-submission-description">
+            {isCorrection
+              ? "La versión corregida se enviará a evaluación y no podrás modificarla, salvo que se soliciten nuevas correcciones. ¿Querés continuar?"
+              : "El trabajo se enviará a evaluación y no podrás modificarlo, salvo que se soliciten correcciones. ¿Querés continuar?"}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={isBusy} onClick={() => setPendingConfirmation(null)}>
+            Volver al trabajo
+          </Button>
+          <Button
+            variant="contained"
+            disabled={isBusy || !canSubmit}
+            onClick={() => {
+              if (!pendingConfirmation || confirmingSubmission.current) return;
+              confirmingSubmission.current = true;
+              const { values, presenters, order, baseline } = pendingConfirmation;
+              setPendingConfirmation(null);
+              void onSubmitPaper(values, presenters, order, baseline).finally(() => {
+                confirmingSubmission.current = false;
+              });
+            }}
+          >
+            {isCorrection ? "Reenviar a evaluación" : "Enviar a evaluación"}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Paper
         variant="outlined"
@@ -1281,7 +1339,7 @@ export default function PaperSubmissionPage() {
         buildCreatePayload(values),
       );
       moveToCreatedPaper(createdPaper, {
-        message: "El borrador se guardó correctamente.",
+        message: "El borrador se guardó correctamente. Podés recibir y gestionar solicitudes de coautoría desde la bandeja de trabajos.",
         severity: "success",
       });
     } catch (error) {

@@ -38,6 +38,7 @@ export interface CongressDetails extends AvailableCongress {
   singleBlind: boolean;
   contactMail: string;
   maxNumberOfAuthors: number | null;
+  maxPapersPerMainAuthor: number | null;
   minKeywords: number | null;
   maxKeywords: number | null;
   keywordRepetition: boolean;

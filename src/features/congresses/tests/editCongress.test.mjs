@@ -26,6 +26,7 @@ const congress = {
   startDate: "2099-04-01T08:00:00",
   endDate: "2099-04-02T18:00:00",
   maxNumberOfAuthors: null,
+  maxPapersPerMainAuthor: null,
   minKeywords: null,
   maxKeywords: 5,
   keywordRepetition: false,
@@ -112,6 +113,7 @@ test("PUT completo mantiene free y omite datos bancarios con arancel y moneda nu
   assert.equal(request.abstractCurrency, null);
   assert.equal("bankDetailRequestDTO" in request, false);
   assert.equal(request.maxNumberOfAuthors, null);
+  assert.equal(request.maxPapersPerMainAuthor, null);
   assert.equal(request.registrationStartDate, congress.registrationStartDate);
   assert.equal("isFree" in request, false);
   assert.equal("code" in request, false);
@@ -120,6 +122,16 @@ test("PUT completo mantiene free y omite datos bancarios con arancel y moneda nu
       .endDate,
     "2099-05-01T08:00:00",
   );
+});
+
+test("el límite de autor principal se valida, envía y advierte al restringirse", () => {
+  assert.ok(schema.safeParse(form({ maxPapersPerMainAuthor: 2 })).success);
+  for (const value of [0, -1, 1.5]) {
+    assert.equal(schema.safeParse(form({ maxPapersPerMainAuthor: value })).success, false);
+  }
+  const changes = congressChanges(form({ maxPapersPerMainAuthor: 2 }), congress);
+  assert.match(changes.find((change) => change.field === "maxPapersPerMainAuthor").warning, /trabajos existentes se conservan/i);
+  assert.equal(toUpdateCongressRequest(form({ maxPapersPerMainAuthor: 2 }), congress).maxPapersPerMainAuthor, 2);
 });
 
 test("inmediata limpia fecha y advierte de notificaciones y evaluaciones pendientes", () => {

@@ -56,6 +56,7 @@ export interface PaperCongressRules {
   presentationStartDate: string;
   presentationEndDate: string;
   maxNumberOfAuthors: number;
+  maxPapersPerMainAuthor: number | null;
   keywordRepetition: boolean;
   minKeywords: number;
   maxKeywords: number;

@@ -60,7 +60,7 @@ Formulario único con índice lateral local, independiente de la navegación glo
 
 1. **Datos generales:** nombre, sede, contacto y áreas temáticas.
 2. **Fechas clave:** inscripción, presentación de trabajos y realización.
-3. **Reglas de trabajos:** autores, palabras clave y repetición respecto del título.
+3. **Reglas de trabajos:** autores, máximo de trabajos por autor principal, palabras clave y repetición respecto del título.
 4. **Evaluación:** anonimato, publicación inmediata/por lote y fecha correspondiente.
 
 Las secciones se presentan en una misma página. El índice lleva directamente a cada sección, identifica la sección actual y permite ubicar cambios o errores sin recorrer pasos obligatorios. No se guarda al cambiar de sección.
@@ -99,6 +99,7 @@ Conservar los componentes MUI, tokens, tipografía y fechas `DD/MM/YY HH:mm` exi
 - Nombre, sede y contacto obligatorios; contacto con formato de correo válido.
 - Al menos un área temática no vacía. Conservar la prevención de duplicados del formulario existente.
 - Límites opcionales: `null` significa sin límite configurado; si se informan, deben ser enteros positivos. El mínimo de palabras clave no puede superar al máximo.
+- El máximo de trabajos por autor principal se precarga y se incluye en el PUT completo. Si se reduce, se advierte que se conservan los trabajos existentes y se bloquean nuevas asignaciones de autoría principal hasta que haya cupo.
 - Inicio de cada etapa estrictamente anterior al fin; inscripción → presentación → realización, admitiendo igualdad entre extremos de etapas consecutivas.
 - Una fecha pasada puede conservarse exactamente igual. Una fecha modificada debe ser futura, incluida la publicación programada si se modifica.
 - BATCH requiere fecha; IMMEDIATE requiere fecha nula.

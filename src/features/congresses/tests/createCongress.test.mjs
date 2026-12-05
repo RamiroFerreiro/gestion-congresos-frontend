@@ -62,8 +62,14 @@ test("el formulario gratuito válido genera el contrato JSON real y normaliza te
   assert.equal(payload.abstractAmount, 0);
   assert.equal(payload.abstractCurrency, null);
   assert.equal(payload.plannedEvaluationReleaseDate, null);
+  assert.equal(payload.maxPapersPerMainAuthor, null);
   assert.equal("isFree" in payload, false);
   assert.equal("isSingleBlind" in payload, false);
+});
+
+test("el límite de autor principal opcional se valida y se envía", () => {
+  assert.equal(toCreateCongressRequest(createCongressSchema.parse(validForm({ maxPapersPerMainAuthor: 2 }))).maxPapersPerMainAuthor, 2);
+  for (const value of [0, -1, 1.5]) assert.ok(hasIssue(validForm({ maxPapersPerMainAuthor: value }), "maxPapersPerMainAuthor"));
 });
 
 test("las fechas locales conservan día y hora sin conversión a UTC", () => {

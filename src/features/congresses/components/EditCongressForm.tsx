@@ -74,6 +74,7 @@ const sections: {
     label: "Reglas de trabajos",
     fields: [
       "maxNumberOfAuthors",
+      "maxPapersPerMainAuthor",
       "minKeywords",
       "maxKeywords",
       "keywordRepetition",
@@ -569,6 +570,7 @@ export default function EditCongressForm({
                     {(
                       [
                         ["maxNumberOfAuthors", "Máximo de autores por trabajo"],
+                        ["maxPapersPerMainAuthor", "Máximo de trabajos por autor principal"],
                         ["minKeywords", "Mínimo de palabras clave"],
                         ["maxKeywords", "Máximo de palabras clave"],
                       ] as const
