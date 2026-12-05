@@ -6,6 +6,13 @@ Este proyecto forma parte del Trabajo Final Integrador (TFI) de la Licenciatura 
 
 El frontend consume una API REST desarrollada con Spring Boot.
 
+En registro, primer ingreso y edición del perfil, el documento de identidad se
+intercambia como `documentNumber`: texto obligatorio de hasta 30 caracteres,
+con letras ASCII y números. Los ceros iniciales se conservan. Las cuentas
+creadas por administración pueden devolver el documento como `null` hasta que
+se complete el primer ingreso. Este contrato requiere la versión actualizada
+del backend; la conversión de datos existentes debe resolverse en esa capa.
+
 ## 1. Tecnologías utilizadas
 
 | Tecnología | Propósito |

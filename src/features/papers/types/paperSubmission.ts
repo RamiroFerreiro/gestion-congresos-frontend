@@ -11,7 +11,7 @@ export interface PaperAuthor {
   userCode: string;
   fullName: string;
   email: string;
-  dni: string;
+  documentNumber: string | null;
   institution: string;
   country: string;
   authorOrder: number;

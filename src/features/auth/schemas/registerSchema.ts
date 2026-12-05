@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { documentNumberSchema } from "../../../lib/documentNumber";
 
 /**
  * Schema de validación para el formulario de registro.
@@ -15,10 +16,7 @@ export const registerSchema = z
       .string()
       .min(1, "El correo electrónico es obligatorio")
       .email("Ingresá un correo electrónico válido"),
-    dni: z
-      .string()
-      .min(1, "El DNI es obligatorio")
-      .regex(/^\d+$/, "El DNI solo puede contener números"),
+    documentNumber: documentNumberSchema,
     country: z.string().min(1, "El país es obligatorio"),
     password: z
       .string()

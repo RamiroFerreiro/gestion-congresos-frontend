@@ -40,7 +40,7 @@ export default function FirstLoginPage() {
       currentPassword: "",
       newPassword: "",
       confirmPassword: "",
-      dni: "",
+      documentNumber: "",
       country: "",
     },
   });
@@ -54,7 +54,7 @@ export default function FirstLoginPage() {
         currentPassword: data.currentPassword,
         newPassword: data.newPassword,
         confirmPassword: data.confirmPassword,
-        dni: parseInt(data.dni.trim(), 10),
+        documentNumber: data.documentNumber,
         country: data.country.trim(),
       });
 
@@ -205,13 +205,13 @@ export default function FirstLoginPage() {
           />
 
           <Controller
-            name="dni"
+            name="documentNumber"
             control={control}
             render={({ field, fieldState }) => (
               <RegisterField
-                id="dni"
-                label="Documento Nacional de Identidad (DNI) *"
-                placeholder="Ej. 12345678"
+                id="documentNumber"
+                label="Documento de identidad *"
+                placeholder="Ej.: AB123456"
                 type="text"
                 {...field}
                 error={!!fieldState.error}

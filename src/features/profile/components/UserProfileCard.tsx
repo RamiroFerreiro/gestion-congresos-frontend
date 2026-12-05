@@ -44,7 +44,7 @@ export default function UserProfileCard({ user }: UserProfileCardProps) {
     defaultValues: {
       firstName: user.firstName ?? "",
       lastName: user.lastName ?? "",
-      dni: user.dni ? String(user.dni) : "",
+      documentNumber: user.documentNumber ?? "",
       country: user.country ?? "",
     },
   });
@@ -54,7 +54,7 @@ export default function UserProfileCard({ user }: UserProfileCardProps) {
       return UserService.updateUser(user.code, {
         firstName: data.firstName.trim(),
         lastName: data.lastName.trim(),
-        dni: parseInt(data.dni.trim(), 10),
+        documentNumber: data.documentNumber,
         country: data.country.trim(),
       });
     },
@@ -89,7 +89,7 @@ export default function UserProfileCard({ user }: UserProfileCardProps) {
       reset({
         firstName: updatedUser.firstName,
         lastName: updatedUser.lastName,
-        dni: String(updatedUser.dni),
+        documentNumber: updatedUser.documentNumber ?? "",
         country: updatedUser.country,
       });
     },
@@ -109,7 +109,7 @@ export default function UserProfileCard({ user }: UserProfileCardProps) {
     reset({
       firstName: user.firstName ?? "",
       lastName: user.lastName ?? "",
-      dni: user.dni ? String(user.dni) : "",
+      documentNumber: user.documentNumber ?? "",
       country: user.country ?? "",
     });
     setErrorMessage(null);
@@ -272,13 +272,13 @@ export default function UserProfileCard({ user }: UserProfileCardProps) {
               variant="caption"
               sx={{ color: "text.secondary", display: "block", mb: 0.5 }}
             >
-              DNI / Documento
+              Documento de identidad
             </Typography>
             <Typography
               variant="body1"
               sx={{ fontWeight: 500, fontFamily: "var(--font-mono)" }}
             >
-              {user.dni ? String(user.dni) : "—"}
+              {user.documentNumber || "—"}
             </Typography>
           </Box>
 
@@ -324,12 +324,12 @@ export default function UserProfileCard({ user }: UserProfileCardProps) {
             />
 
             <TextField
-              label="DNI / Documento"
+              label="Documento de identidad"
               fullWidth
               size="small"
-              error={!!errors.dni}
-              helperText={errors.dni?.message}
-              {...register("dni")}
+              error={!!errors.documentNumber}
+              helperText={errors.documentNumber?.message}
+              {...register("documentNumber")}
             />
 
             <Controller

@@ -50,7 +50,7 @@ function RegisterField({
         {...textFieldProps}
         onChange={(event) => {
           /*
-           * Algunos campos, como DNI, solo admiten números.
+           * Algunos campos solo admiten números.
            * El resto mantiene el comportamiento normal del TextField.
            */
           if (numericOnly) {
