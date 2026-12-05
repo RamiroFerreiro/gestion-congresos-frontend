@@ -41,6 +41,7 @@ const fields = {
   startDate: z.string(),
   endDate: z.string(),
   maxNumberOfAuthors: limit,
+  maxPapersPerMainAuthor: limit,
   minKeywords: limit,
   maxKeywords: limit,
   keywordRepetition: z.boolean(),
@@ -210,6 +211,7 @@ export function toUpdateCongressRequest(
     startDate: wireDate(data.startDate, original.startDate),
     endDate: wireDate(data.endDate, original.endDate),
     maxNumberOfAuthors: data.maxNumberOfAuthors,
+    maxPapersPerMainAuthor: data.maxPapersPerMainAuthor,
     minKeywords: data.minKeywords,
     maxKeywords: data.maxKeywords,
     keywordRepetition: data.keywordRepetition,
@@ -262,6 +264,7 @@ export function congressChanges(
     contactMail: "Correo de contacto",
     thematicAreas: "Áreas temáticas",
     maxNumberOfAuthors: "Máximo de autores",
+    maxPapersPerMainAuthor: "Máximo de trabajos por autor principal",
     minKeywords: "Mínimo de palabras clave",
     maxKeywords: "Máximo de palabras clave",
     keywordRepetition: "Validar repetición de palabras clave",
@@ -316,7 +319,7 @@ export function congressChanges(
       warning =
         "Quitaste o renombraste áreas existentes. Puede afectar posteriores cargas o modificaciones de trabajos; no se reasignan los trabajos existentes.";
     if (
-      ((field === "maxNumberOfAuthors" || field === "maxKeywords") &&
+      ((field === "maxNumberOfAuthors" || field === "maxPapersPerMainAuthor" || field === "maxKeywords") &&
         typeof after === "number" &&
         (before === null || (typeof before === "number" && after < before))) ||
       (field === "minKeywords" &&
@@ -326,6 +329,8 @@ export function congressChanges(
     )
       warning =
         "La regla es más restrictiva y puede afectar posteriores cargas o modificaciones de trabajos. No se revalidan automáticamente los trabajos existentes.";
+    if (field === "maxPapersPerMainAuthor" && typeof after === "number" && (before === null || (typeof before === "number" && after < before)))
+      warning = "Los trabajos existentes se conservan. Quienes alcancen el límite no podrán crear trabajos ni recibir nuevas autorías principales hasta tener cupo.";
     changes.push({
       field,
       label: labels[field],

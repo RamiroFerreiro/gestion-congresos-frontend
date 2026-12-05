@@ -80,6 +80,7 @@ const congressSteps: {
       "Configurá las reglas de los trabajos y la publicación de evaluaciones.",
     fields: [
       "maxNumberOfAuthors",
+      "maxPapersPerMainAuthor",
       "minKeywords",
       "maxKeywords",
       "keywordRepetition",
@@ -554,6 +555,7 @@ export default function CongressForm({
                               "maxNumberOfAuthors",
                               "Máximo de autores por trabajo",
                             ],
+                            ["maxPapersPerMainAuthor", "Máximo de trabajos por autor principal"],
                             ["minKeywords", "Mínimo de palabras clave"],
                             ["maxKeywords", "Máximo de palabras clave"],
                           ] as const

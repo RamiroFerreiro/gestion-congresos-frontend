@@ -69,7 +69,7 @@ Este incremento no modifica login, layout, theme ni backend.
   `super-admin-create-congress-default-2.png`,
   `super-admin-create-congress-batch-paid-1.png` y
   `super-admin-create-congress-batch-paid-2.png`, en `docs/screenshots/`.
-- Usar React Hook Form y Zod. Los límites iniciales de autores/palabras clave son
+- Usar React Hook Form y Zod. El límite de trabajos por autor principal es opcional: vacío significa sin límite y, si se informa, debe ser un entero positivo. Los límites iniciales de autores/palabras clave son
   6, 3 y 5, como en las capturas; pueden dejarse vacíos para enviar `null`.
 - Validar nombre, sede, contacto, al menos un área temática no vacía, áreas no
   repetidas y límites enteros positivos con mínimo de palabras clave ≤ máximo.

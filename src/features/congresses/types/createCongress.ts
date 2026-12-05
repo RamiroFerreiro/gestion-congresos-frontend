@@ -19,6 +19,7 @@ export interface CreateCongressRequest {
   startDate: string;
   endDate: string;
   maxNumberOfAuthors: number | null;
+  maxPapersPerMainAuthor: number | null;
   minKeywords: number | null;
   maxKeywords: number | null;
   keywordRepetition: boolean;

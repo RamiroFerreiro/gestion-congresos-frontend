@@ -60,7 +60,11 @@ agregar, quitar ni modificar coautores. La ausencia de un campo de explicación
 de cambios es intencional: el contrato actual no admite persistirlo.
 
 `Guardar cambios` conserva el estado `NEEDS_REVISION`. `Reenviar versión
-corregida` persiste los datos y llama a la operación de envío. Ante éxito, la
+corregida` solicita confirmación después de validar el formulario y antes de
+persistir datos o llamar a la operación de envío. La confirmación advierte que
+la versión quedará bloqueada durante la evaluación salvo que se soliciten nuevas
+correcciones. Al cancelar se conservan los datos sin ejecutar operaciones en el
+backend. Ante éxito, la
 aplicación redirige al detalle del trabajo y muestra una confirmación; el
 backend determina el nuevo estado `UNDER_EVALUATION`.
 

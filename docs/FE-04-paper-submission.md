@@ -75,13 +75,18 @@ vacío. El responsable es el único autor inicial; no existe selector ni acción
 para agregar autores desde esta vista.
 
 **Guardar borrador** crea un trabajo `NOT_SUBMITTED` si el formulario es válido.
-**Enviar trabajo** crea el trabajo y luego solicita su envío a evaluación. Si el
+El formulario informa que, una vez guardado, el responsable puede recibir y
+gestionar solicitudes de coautoría desde la bandeja de trabajos.
+**Enviar trabajo** solicita confirmación después de validar el formulario y
+antes de crear el trabajo; advierte que no se podrá modificar tras el envío,
+salvo que se soliciten correcciones. Al confirmar, crea el trabajo y luego solicita su envío a evaluación. Si el
 segundo paso falla, el borrador creado se conserva en `NOT_SUBMITTED` y se
 informa el error. Ante un envío exitoso, la confirmación se muestra de forma no
 bloqueante y luego se redirige a la bandeja de trabajos del congreso.
 
 Al guardar por primera vez, la ruta se actualiza a la edición del borrador y se
-muestra una confirmación no bloqueante mediante MUI `Snackbar`.
+muestra una confirmación no bloqueante mediante MUI `Snackbar` que recuerda la
+posibilidad de recibir y gestionar solicitudes de coautoría.
 
 ### 5.2. Editar borrador
 
@@ -100,7 +105,9 @@ informa el motivo y se conserva la lista mostrada.
 
 **Guardar borrador** actualiza los metadatos y las palabras clave aplicables y
 conserva la ruta de edición, mostrando un `Snackbar` no bloqueante.
-**Enviar trabajo** persiste cambios pendientes y solicita el envío. Si tiene
+**Enviar trabajo** solicita la misma confirmación antes de persistir cambios
+pendientes y solicitar el envío. Al cancelar, conserva los datos del formulario
+y no ejecuta operaciones en el backend. Si tiene
 éxito, muestra la confirmación durante unos segundos y luego redirige a
 `/congresses/:congressCode/my-papers`.
 
@@ -133,6 +140,9 @@ negrita, cursiva, subrayado, subíndices, superíndices y citas. La mención a
   `authorUserCodes` al crear.
 - RN-03: Un trabajo nuevo se crea en `NOT_SUBMITTED` y todavía no puede asignarse
   a evaluación.
+- El congreso puede limitar los trabajos vigentes por autor principal, incluidos
+  los borradores. El formulario muestra el límite o «Sin límite»; el backend
+  controla la creación y la transferencia de autoría e informa si no hay cupo.
 - RN-04: Un borrador requiere título, área temática, resumen y al menos una
   palabra clave; no se persisten borradores incompletos.
 - RN-05: El área temática debe pertenecer al congreso.
@@ -163,7 +173,8 @@ negrita, cursiva, subrayado, subíndices, superíndices y citas. La mención a
 
 ### Datos necesarios
 
-- Congreso: código, áreas temáticas, máximo de autores, reglas de palabras
+- Congreso: código, áreas temáticas, máximo de autores, máximo opcional de
+  trabajos por autor principal, reglas de palabras
   clave y fechas de presentación.
 - Participación autenticada: identidad, rol e institución del responsable.
 - Trabajo: código, estado, título, área, resumen HTML, palabras clave y autores
