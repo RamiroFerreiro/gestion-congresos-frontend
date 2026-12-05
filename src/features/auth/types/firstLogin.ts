@@ -2,7 +2,7 @@ export interface FirstLoginRequest {
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
-  dni: number;
+  documentNumber: string;
   country: string;
 }
 

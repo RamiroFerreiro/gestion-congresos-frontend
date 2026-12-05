@@ -33,7 +33,7 @@ function RegisterPage() {
       firstName: "",
       lastName: "",
       email: "",
-      dni: "",
+      documentNumber: "",
       country: "",
       password: "",
       confirmPassword: "",
@@ -113,7 +113,7 @@ function RegisterPage() {
           <Controller name="firstName" control={control} render={({ field, fieldState }) => ( <RegisterField id="firstName" label="Nombre" placeholder="Juan" {...field} error={!!fieldState.error} helperText={fieldState.error?.message} /> )} />
           <Controller name="lastName" control={control} render={({ field, fieldState }) => ( <RegisterField id="lastName" label="Apellido" placeholder="Noli" {...field} error={!!fieldState.error} helperText={fieldState.error?.message} /> )} />
           <Controller name="email" control={control} render={({ field, fieldState }) => ( <RegisterField id="email" label="Correo electrónico" type="email" placeholder="nombre@institucion.edu.ar" {...field} error={!!fieldState.error} helperText={fieldState.error?.message} /> )} />
-          <Controller name="dni" control={control} render={({ field, fieldState }) => ( <RegisterField id="dni" label="DNI" placeholder="12345678" {...field} error={!!fieldState.error} helperText={fieldState.error?.message} numericOnly={true} /> )} />
+          <Controller name="documentNumber" control={control} render={({ field, fieldState }) => ( <RegisterField id="documentNumber" label="Documento de identidad" placeholder="Ej.: AB123456" {...field} error={!!fieldState.error} helperText={fieldState.error?.message} /> )} />
           
           <Box>
             <Controller

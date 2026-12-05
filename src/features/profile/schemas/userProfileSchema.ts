@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { documentNumberSchema } from "../../../lib/documentNumber";
 
 /**
  * Esquema de validación para la edición del perfil de usuario.
@@ -7,11 +8,7 @@ import { z } from "zod";
 export const userProfileSchema = z.object({
   firstName: z.string().trim().min(1, "El nombre es obligatorio"),
   lastName: z.string().trim().min(1, "El apellido es obligatorio"),
-  dni: z
-    .string()
-    .trim()
-    .min(1, "El DNI es obligatorio")
-    .regex(/^\d+$/, "El DNI solo puede contener números"),
+  documentNumber: documentNumberSchema,
   country: z.string().trim().min(1, "El país es obligatorio"),
 });
 

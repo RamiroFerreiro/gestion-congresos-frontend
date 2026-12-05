@@ -27,14 +27,7 @@ export const AuthService = {
   },
 
   register: async (userData: RegisterFormData): Promise<void> => {
-    // Transformamos los datos para que coincidan con UserRequestDTO
-    const payload = {
-      ...userData,
-      dni: parseInt(userData.dni, 10), // El form envía un string, el backend exige un integer
-    };
-
-    // Enviamos el payload completo (incluyendo confirmPassword)
-    await api.post("/api/users", payload);
+    await api.post("/api/users", userData);
   },
 
   /**
@@ -95,7 +88,7 @@ export const AuthService = {
 
   /**
    * Completa el primer inicio de sesión estableciendo la contraseña definitiva
-   * y los datos obligatorios de perfil (DNI y país).
+   * y los datos obligatorios de perfil (documento y país).
    */
   firstLogin: async (
     payload: FirstLoginRequest,
