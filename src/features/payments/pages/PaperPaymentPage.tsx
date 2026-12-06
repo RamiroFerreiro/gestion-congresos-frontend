@@ -37,6 +37,7 @@ import {
 import PaymentStatusChip from "../components/PaymentStatusChip";
 import ReceiptViewer from "../components/ReceiptViewer";
 import BankDetailsCard from "../components/BankDetailsCard";
+import TariffDocumentViewer from "../../congresses/components/TariffDocumentViewer";
 
 /**
  * Pantalla de gestión y evaluación del comprobante de pago.
@@ -280,14 +281,6 @@ export default function PaperPaymentPage() {
     }).format(date);
   };
 
-  const formatAmount = (amount: number | null) => {
-    if (amount === null) return "—";
-    return new Intl.NumberFormat("es-AR", {
-      style: "currency",
-      currency: "ARS",
-    }).format(amount);
-  };
-
   // ── Render ───────────────────────────────────────────────────────────────────
   return (
     <Stack spacing={3} sx={{ maxWidth: 860, width: "100%", mx: "auto" }}>
@@ -366,22 +359,6 @@ export default function PaperPaymentPage() {
             gap: 2,
           }}
         >
-          <Box>
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ fontWeight: 600, mb: 0.25 }}
-            >
-              Monto abonado
-            </Typography>
-            <Typography
-              variant="body1"
-              sx={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem" }}
-            >
-              {formatAmount(payment.amountPaid)}
-            </Typography>
-          </Box>
-
           <Box>
             <Typography
               variant="body2"
@@ -483,6 +460,10 @@ export default function PaperPaymentPage() {
 
       {/* ④ Datos bancarios y arancel del congreso */}
       <BankDetailsCard userId={user.userId} paperCode={paperCode} />
+      <Paper variant="outlined" sx={{ p: 3, borderColor: "divider" }}>
+        <Typography component="h2" sx={{ fontWeight: 700, mb: 2 }}>Documento de aranceles</Typography>
+        <TariffDocumentViewer code={congressCode} userId={user.userId} />
+      </Paper>
 
       {/* ④ Visor del comprobante — solo si existe un archivo */}
       {hasFile && (

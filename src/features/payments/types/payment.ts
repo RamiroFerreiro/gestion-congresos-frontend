@@ -4,7 +4,6 @@ export interface PaperPayment {
   paperPaymentId: number | null;
   paperCode: string;
   paperTitle: string;
-  amountPaid: number | null;
   uploadDate: string | null;
   fileName: string | null;
   observations: string | null;
@@ -66,11 +65,10 @@ export interface CongressBankDetails {
 
 export interface PaperTypeDetails {
   paperType: string;
-  amount: number;
-  currency: string;
 }
 
 export interface PaperBankDetailsResponse {
   congressBankDetails: CongressBankDetails;
   paperTypeDetails: PaperTypeDetails;
+  tariffDocumentAvailable: boolean;
 }
