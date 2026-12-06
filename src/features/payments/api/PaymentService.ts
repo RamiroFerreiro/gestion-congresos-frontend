@@ -72,7 +72,6 @@ export const PaymentService = {
           paperPaymentId: null,
           paperCode: paper.code,
           paperTitle: paper.title,
-          amountPaid: null,
           uploadDate: null,
           fileName: null,
           observations: null,

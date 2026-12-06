@@ -43,6 +43,16 @@ espacios vacíos y de hasta 255 caracteres. Un pago verificado no ofrece accione
 de modificación. Los errores de permisos o de concurrencia se muestran y se
 vuelve a consultar el estado.
 
+El arancel no es un monto fijo calculado por el sistema. Si el congreso dispone
+de un PDF de aranceles, participantes y administradores autorizados pueden
+visualizarlo y descargarlo. La administración revisa manualmente el comprobante
+y sus condiciones; no se muestra un supuesto monto abonado calculado por C4T.
+
+El responsable confirmó en la web la visualización y descarga del PDF, la carga
+y aprobación del comprobante, el estado sin documento, la recarga del PDF y la
+recuperación cuando falla su carga después de crear un congreso. No consta una
+prueba funcional de usuario no autorizado ni de un archivo mayor a 10 MiB.
+
 La vista previa y descarga del archivo usan Axios con el JWT de la sesión,
 sin incluir credenciales en URLs. Las URLs temporales se liberan al cerrar.
 Tras cargar o revisar se actualizan las consultas del pago, el comprobante y

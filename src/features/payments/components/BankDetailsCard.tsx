@@ -74,12 +74,6 @@ export default function BankDetailsCard({ userId, paperCode }: Props) {
   const { congressBankDetails: bank, paperTypeDetails: fee } =
     bankDetailsQuery.data;
 
-  const formattedAmount = new Intl.NumberFormat("es-AR", {
-    style: "currency",
-    currency: fee.currency || "ARS",
-    maximumFractionDigits: 2,
-  }).format(fee.amount);
-
   return (
     <Paper
       variant="outlined"
@@ -109,34 +103,6 @@ export default function BankDetailsCard({ userId, paperCode }: Props) {
           </Typography>
         </Box>
 
-        <Box
-          sx={{
-            bgcolor: "#F3E1E6",
-            px: 2,
-            py: 1,
-            borderRadius: 1,
-            border: "1px solid",
-            borderColor: "divider",
-          }}
-        >
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ display: "block", fontWeight: 600 }}
-          >
-            Monto a abonar ({fee.currency})
-          </Typography>
-          <Typography
-            sx={{
-              fontFamily: "var(--font-mono)",
-              fontWeight: 700,
-              fontSize: "1.05rem",
-              color: "primary.main",
-            }}
-          >
-            {fee.currency} {formattedAmount}
-          </Typography>
-        </Box>
       </Stack>
 
       <Divider sx={{ mb: 2.5 }} />
