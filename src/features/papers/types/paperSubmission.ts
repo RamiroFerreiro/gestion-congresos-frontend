@@ -44,6 +44,8 @@ export interface PaperEvaluation {
   evaluationDate: string;
   evaluatedVersion: string;
   newDeadline: string | null;
+  correctionDays: number | null;
+  deadlineAdjustedToCongressStart: boolean | null;
   newStatus: PaperStatus;
   evaluatorCode: string | null;
   evaluatorFullName: string | null;

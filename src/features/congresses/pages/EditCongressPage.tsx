@@ -1,7 +1,7 @@
 import { Alert, Box, Button, Skeleton, Stack, Typography } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { Link as RouterLink, useParams } from "react-router-dom";
+import { Link as RouterLink, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../../auth/context/AuthContext";
 import CongressService from "../api/CongressService";
 import EditCongressForm from "../components/EditCongressForm";
@@ -20,6 +20,7 @@ function readCongress(data: CongressDetails, code: string): CongressDetails {
 
 export default function EditCongressPage() {
   const { congressCode = "" } = useParams();
+  const location = useLocation();
   const { user } = useAuth();
   const client = useQueryClient();
   // Same contextual permission check as the admin home, isolated from background
@@ -101,6 +102,7 @@ export default function EditCongressPage() {
     <Box
       sx={{ maxWidth: 1280, mx: "auto", px: { xs: 2, md: 4 }, pt: 2, pb: 4 }}
     >
+      {location.state?.tariffUploadError && <Alert severity="warning" sx={{ mb: 2 }}>El congreso se creó correctamente, pero no se pudo cargar el PDF de aranceles. Podés volver a seleccionarlo en esta pantalla.</Alert>}
       {!congressCode.trim() ? (
         <Alert severity="error">Elegí un congreso desde Mis congresos.</Alert>
       ) : error ? (

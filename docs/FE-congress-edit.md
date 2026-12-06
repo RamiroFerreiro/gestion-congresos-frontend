@@ -25,6 +25,7 @@ La definición se organiza en dos ejes: seguridad del cambio y organización de 
 - Datos generales: nombre, sede, correo de contacto y áreas temáticas.
 - Las seis fechas de inscripción, presentación de trabajos y realización del congreso.
 - Límites de autores y palabras clave, y validación de repetición respecto del título.
+- Días predeterminados de corrección y gestión separada del PDF opcional de aranceles en congresos pagos.
 - Tipo de anonimato, modalidad de publicación de evaluaciones y fecha de publicación por lote.
 - Precarga real de todos los campos editables y conservación de valores opcionales sin configurar.
 - Ayudas junto a opciones y booleanos, warnings por cambios sensibles y confirmación única antes de persistirlos.
@@ -34,7 +35,7 @@ La definición se organiza en dos ejes: seguridad del cambio y organización de 
 
 ### No incluye
 
-- Editar la condición gratuita/paga, el arancel ni la moneda: son inmutables en backend.
+- Editar la condición gratuita/paga: es inmutable en backend.
 - Consultar o modificar cuentas bancarias como parte de esta entrega.
 - Habilitar/deshabilitar el congreso dentro de este formulario.
 - Liberar evaluaciones, migrar pendientes entre modalidades o implementar publicación automática por fecha.
@@ -98,12 +99,13 @@ Conservar los componentes MUI, tokens, tipografía y fechas `DD/MM/YY HH:mm` exi
 
 - Nombre, sede y contacto obligatorios; contacto con formato de correo válido.
 - Al menos un área temática no vacía. Conservar la prevención de duplicados del formulario existente.
-- Límites opcionales: `null` significa sin límite configurado; si se informan, deben ser enteros positivos. El mínimo de palabras clave no puede superar al máximo.
+- Los límites de autores y máximos opcionales admiten `null` como «sin límite»; si se informan, deben ser enteros positivos. El mínimo de palabras clave es obligatorio, debe ser un entero de al menos 1 y no puede superar al máximo. Si un congreso anterior tiene el mínimo en `null`, se muestra vacío y debe completarse antes de guardar.
 - El máximo de trabajos por autor principal se precarga y se incluye en el PUT completo. Si se reduce, se advierte que se conservan los trabajos existentes y se bloquean nuevas asignaciones de autoría principal hasta que haya cupo.
-- Inicio de cada etapa estrictamente anterior al fin; inscripción → presentación → realización, admitiendo igualdad entre extremos de etapas consecutivas.
+- Inicio de cada etapa estrictamente anterior al fin. Inscripción y presentación pueden solaparse; ambas terminan antes o al comenzar el congreso.
+- Los días de corrección son obligatorios y positivos. Al cambiarlos se informa que los vencimientos ya liberados permanecen sin cambios.
 - Una fecha pasada puede conservarse exactamente igual. Una fecha modificada debe ser futura, incluida la publicación programada si se modifica.
 - BATCH requiere fecha; IMMEDIATE requiere fecha nula.
-- No modificar `free`. En actualización no enviar valores no nulos para `abstractAmount` ni `abstractCurrency`, ni reutilizar la serialización de creación que envía importe cero.
+- No modificar `free`. El contrato ya no incluye `abstractAmount` ni `abstractCurrency`; el PDF opcional de aranceles se gestiona por separado.
 - Un cambio en cualquiera de las seis fechas principales o en la fecha de publicación programada activa el intento de notificación por correo a participantes activos con usuarios habilitados. Esto también puede ocurrir al limpiar la fecha al pasar a IMMEDIATE. La respuesta de guardado no certifica la entrega de todos los correos.
 
 ### Tratamiento acordado de cambios
@@ -117,7 +119,7 @@ Conservar los componentes MUI, tokens, tipografía y fechas `DD/MM/YY HH:mm` exi
 | Activar una regla de repetición más restrictiva | Alto        | Advertir sobre próximas validaciones; incluir en confirmación.                                        |
 | Cambiar anonimato                               | Alto        | Explicar visibilidad de identidades y consecuencias; incluir en confirmación.                         |
 | Cambiar modalidad de publicación                | Alto        | Explicar alcance para futuras evaluaciones y pendientes; incluir en confirmación.                     |
-| Cambiar gratuidad, arancel o moneda             | No editable | Informar la restricción; ningún control habilitado para modificar esos datos.                         |
+| Cambiar gratuidad                               | No editable | Informar la restricción; el PDF de aranceles de congresos pagos puede gestionarse por separado. |
 
 Se considera endurecimiento agregar un máximo antes ausente, reducir un máximo, agregar un mínimo antes ausente o aumentar un mínimo. Agregar áreas o relajar límites no requiere confirmación por sí solo.
 
@@ -168,6 +170,13 @@ En `gestion-congresos-backend/src/main/java/com/tfi/gestion_congresos_backend/`:
 - `controllers/CongressBankDetailController.java`: integración bancaria futura.
 
 ## 8. Validaciones y errores
+
+### Verificación funcional de las correcciones
+
+El responsable confirmó el recorrido de configuración en la web con el backend
+actualizado: períodos superpuestos, mínimo de palabras clave, días de corrección
+y gestión del PDF de aranceles. La validación final de reglas y permisos sigue
+siendo responsabilidad del backend.
 
 - Validar al salir del campo y al guardar; actualizar la validación de un campo ya observado mientras se corrige, sin mostrar errores iniciales durante la precarga.
 - Los warnings sensibles aparecen cuando el valor cambiado permite identificar su efecto; la confirmación sólo aparece tras validar el formulario.

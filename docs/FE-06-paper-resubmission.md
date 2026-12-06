@@ -82,12 +82,18 @@ modificar autores.
 
 ## 6. Reglas de negocio
 
+En la prueba funcional confirmada por el responsable, los plazos inmediatos y
+por lote se calcularon desde su liberación; el historial conservó vencimientos
+anteriores y mostró el aviso cuando se ajustó la fecha al inicio del congreso.
+
 - RN-01: Sólo el autor responsable de un trabajo `NEEDS_REVISION` puede
   corregirlo o reenviarlo.
 - RN-02: Los autores aceptados y su orden se mantienen inmutables luego del
   primer envío.
 - RN-03: La corrección requiere una evaluación liberada con resultado
   `NEEDS_REVISION` y fecha límite válida no vencida.
+- El plazo se calcula al liberar la evaluación. Si el backend informa que fue
+  ajustado al inicio del congreso, se comunica junto al vencimiento.
 - RN-04: El congreso debe encontrarse habilitado. La validación final de plazo,
   estado y fecha de inicio del congreso corresponde al backend.
 - RN-05: Las reglas de área temática y palabras clave son las configuradas por

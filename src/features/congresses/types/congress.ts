@@ -8,11 +8,8 @@ export type { CreateCongressRequest } from "./createCongress";
 
 export type UpdateCongressRequest = Omit<
   import("./createCongress").CreateCongressRequest,
-  "abstractAmount" | "abstractCurrency" | "bankDetailRequestDTO"
-> & {
-  abstractAmount: null;
-  abstractCurrency: null;
-};
+  "bankDetailRequestDTO"
+>;
 
 export type CongressRole = string;
 
@@ -40,6 +37,8 @@ export interface CongressDetails extends AvailableCongress {
   maxNumberOfAuthors: number | null;
   maxPapersPerMainAuthor: number | null;
   minKeywords: number | null;
+  correctionDeadlineDays: number;
+  tariffDocumentAvailable: boolean;
   maxKeywords: number | null;
   keywordRepetition: boolean;
   evaluationReleaseMode: "IMMEDIATE" | "BATCH";

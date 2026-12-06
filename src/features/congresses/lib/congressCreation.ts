@@ -22,6 +22,7 @@ export function toCreateCongressRequest(
     maxNumberOfAuthors: data.maxNumberOfAuthors,
     maxPapersPerMainAuthor: data.maxPapersPerMainAuthor,
     minKeywords: data.minKeywords,
+    correctionDeadlineDays: data.correctionDeadlineDays!,
     maxKeywords: data.maxKeywords,
     keywordRepetition: data.keywordRepetition,
     singleBlind: data.singleBlind,
@@ -31,10 +32,6 @@ export function toCreateCongressRequest(
         ? localDateTime(data.plannedEvaluationReleaseDate)
         : null,
     free: !data.paid,
-    abstractAmount: data.paid ? Number(data.abstractAmount) : 0,
-    abstractCurrency: data.paid
-      ? data.abstractCurrency.trim().toUpperCase()
-      : null,
     bankDetailRequestDTO: data.paid
       ? {
           bankName: data.bankDetails.bankName.trim(),

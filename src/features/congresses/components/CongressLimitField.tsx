@@ -9,6 +9,7 @@ interface Props {
   inputRef: (instance: HTMLInputElement | null) => void;
   error?: string;
   disabled?: boolean;
+  required?: boolean;
 }
 
 export default function CongressLimitField({
@@ -20,6 +21,7 @@ export default function CongressLimitField({
   inputRef,
   error,
   disabled = false,
+  required = false,
 }: Props) {
   return (
     <Box
@@ -36,7 +38,7 @@ export default function CongressLimitField({
           {label}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Dejá vacío para no establecer un límite.
+          {required ? "Ingresá un mínimo de al menos 1." : "Dejá vacío para no establecer un límite."}
         </Typography>
       </Box>
       <Box sx={{ display: "flex", alignItems: "flex-start", flexShrink: 0 }}>
@@ -52,6 +54,7 @@ export default function CongressLimitField({
         <TextField
           disabled={disabled}
           id={id}
+          required={required}
           name={id}
           type="number"
           size="small"

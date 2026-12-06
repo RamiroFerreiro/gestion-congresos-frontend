@@ -70,20 +70,20 @@ Este incremento no modifica login, layout, theme ni backend.
   `super-admin-create-congress-batch-paid-1.png` y
   `super-admin-create-congress-batch-paid-2.png`, en `docs/screenshots/`.
 - Usar React Hook Form y Zod. El límite de trabajos por autor principal es opcional: vacío significa sin límite y, si se informa, debe ser un entero positivo. Los límites iniciales de autores/palabras clave son
-  6, 3 y 5, como en las capturas; pueden dejarse vacíos para enviar `null`.
+  6, 3 y 5, como en las capturas; sólo los límites opcionales pueden quedar vacíos.
 - Validar nombre, sede, contacto, al menos un área temática no vacía, áreas no
   repetidas y límites enteros positivos con mínimo de palabras clave ≤ máximo.
+- El mínimo de palabras clave es obligatorio y debe ser un entero de al menos 1.
 - Incluir fecha y hora locales en las seis fechas principales, todas futuras.
-  El inicio de cada etapa debe ser anterior a su fin; entre etapas se admite
-  igualdad, respetando registro → presentación → realización.
+  El inicio de cada etapa debe ser anterior a su fin; inscripción y presentación
+  pueden solaparse y deben finalizar antes o al comenzar el congreso.
+- Los días de corrección son obligatorios y se calculan desde la liberación de la evaluación.
 - En modo BATCH exigir una fecha/hora futura de publicación. En IMMEDIATE enviar
   `plannedEvaluationReleaseDate: null`, descartando cualquier valor oculto.
-- Para congresos pagos incluir banco, titular, CBU/CVU, CUIT/CUIL, alias, arancel
-  y moneda. Banco y CUIT/CUIL, moneda y horarios complementan las capturas para
-  cumplir el contrato real. Respetar las longitudes de los DTO y la precisión
-  `DECIMAL(10,2)` del arancel; la moneda se normaliza a tres letras mayúsculas.
+- Para congresos pagos incluir banco, titular, CBU/CVU, CUIT/CUIL y alias. El
+  documento PDF de aranceles es opcional y se carga por separado después del POST.
 - Enviar los datos bancarios en `bankDetailRequestDTO`, dentro del mismo POST.
-  Para congresos gratuitos enviar importe cero y cuenta/moneda nulas.
+  Para congresos gratuitos enviar la cuenta como `null`.
 - Los nombres JSON de los booleanos son `free` y `singleBlind`; se verificaron
   serializando y deserializando el DTO compilado con Jackson. No enviar las
   denominaciones Java `isFree` e `isSingleBlind` como claves del request.

@@ -22,14 +22,13 @@ function validForm(overrides = {}) {
     presentationEndDate: "2099-03-01T08:00",
     startDate: "2099-04-01T08:00",
     endDate: "2099-04-02T18:00",
+    correctionDeadlineDays: 7,
     ...overrides,
   };
 }
 function paidForm(overrides = {}) {
   return validForm({
     paid: true,
-    abstractAmount: "1250.50",
-    abstractCurrency: " ars ",
     bankDetails: {
       bankName: " Banco ",
       accountHolder: " Titular ",
@@ -59,8 +58,8 @@ test("el formulario gratuito válido genera el contrato JSON real y normaliza te
   assert.equal(payload.free, true);
   assert.equal(payload.singleBlind, true);
   assert.equal(payload.bankDetailRequestDTO, null);
-  assert.equal(payload.abstractAmount, 0);
-  assert.equal(payload.abstractCurrency, null);
+  assert.equal("abstractAmount" in payload, false);
+  assert.equal("abstractCurrency" in payload, false);
   assert.equal(payload.plannedEvaluationReleaseDate, null);
   assert.equal(payload.maxPapersPerMainAuthor, null);
   assert.equal("isFree" in payload, false);
@@ -81,12 +80,12 @@ test("las fechas locales conservan día y hora sin conversión a UTC", () => {
   assert.equal(payload.startDate.endsWith("Z"), false);
 });
 
-test("se permiten límites ausentes e igualdad entre el fin y el inicio de etapas distintas", () => {
+test("se permiten límites opcionales ausentes e igualdad entre etapas distintas", () => {
   assert.equal(
     createCongressSchema.safeParse(
       validForm({
         maxNumberOfAuthors: null,
-        minKeywords: null,
+        minKeywords: 1,
         maxKeywords: null,
       }),
     ).success,
@@ -94,7 +93,12 @@ test("se permiten límites ausentes e igualdad entre el fin y el inicio de etapa
   );
 });
 
-test("se rechazan rangos iguales o invertidos y etapas superpuestas", () => {
+test("el mínimo de palabras clave es obligatorio y admite valores desde 1", () => {
+  for (const value of [null, 0, -1, 1.5]) assert.ok(hasIssue(validForm({ minKeywords: value }), "minKeywords"));
+  assert.ok(createCongressSchema.safeParse(validForm({ minKeywords: 1 })).success);
+});
+
+test("se rechazan rangos iguales o invertidos y se permite solapar etapas", () => {
   assert.ok(
     hasIssue(
       validForm({ registrationEndDate: "2099-01-01T08:00" }),
@@ -102,12 +106,10 @@ test("se rechazan rangos iguales o invertidos y etapas superpuestas", () => {
     ),
   );
   assert.ok(hasIssue(validForm({ endDate: "2099-03-31T18:00" }), "endDate"));
-  assert.ok(
-    hasIssue(
-      validForm({ presentationStartDate: "2099-01-20T08:00" }),
-      "presentationStartDate",
-    ),
-  );
+  assert.ok(createCongressSchema.safeParse(validForm({ presentationStartDate: "2099-01-20T08:00" })).success);
+  assert.ok(createCongressSchema.safeParse(validForm({ presentationStartDate: "2098-12-01T08:00", presentationEndDate: "2099-03-01T08:00" })).success);
+  assert.ok(hasIssue(validForm({ registrationEndDate: "2099-04-02T08:00" }), "startDate"));
+  assert.ok(hasIssue(validForm({ presentationEndDate: "2099-04-02T08:00" }), "startDate"));
 });
 
 test("todas las fechas deben existir y ser futuras", () => {
@@ -189,38 +191,29 @@ test("IMMEDIATE y gratuito descartan configuraciones ocultas de un modo previo",
     createCongressSchema.parse(
       validForm({
         plannedEvaluationReleaseDate: "2000-01-01T08:00",
-        abstractAmount: "importe inválido",
-        abstractCurrency: "moneda inválida",
       }),
     ),
   );
   assert.equal(payload.plannedEvaluationReleaseDate, null);
   assert.equal(payload.bankDetailRequestDTO, null);
-  assert.equal(payload.abstractAmount, 0);
+  assert.equal("abstractAmount" in payload, false);
 });
 
-test("el congreso pago envía importe, moneda normalizada y la cuenta anidada", () => {
+test("el congreso pago envía la cuenta sin importe fijo", () => {
   const payload = toCreateCongressRequest(
     createCongressSchema.parse(paidForm({ singleBlind: false })),
   );
   assert.equal(payload.free, false);
   assert.equal(payload.singleBlind, false);
-  assert.equal(payload.abstractAmount, 1250.5);
-  assert.equal(payload.abstractCurrency, "ARS");
+  assert.equal("abstractAmount" in payload, false);
+  assert.equal("abstractCurrency" in payload, false);
   assert.equal(payload.bankDetailRequestDTO.bankName, "Banco");
   assert.equal(payload.bankDetailRequestDTO.alias, "congreso.test");
 });
 
-test("el importe pago respeta la precisión DECIMAL(10,2)", () => {
-  for (const amount of ["", "0", "-1", "1.234", "100000000", "NaN", "1e3"]) {
-    assert.ok(hasIssue(paidForm({ abstractAmount: amount }), "abstractAmount"));
-  }
-  assert.equal(
-    createCongressSchema.safeParse(paidForm({ abstractAmount: "99999999.99" }))
-      .success,
-    true,
-  );
-  assert.ok(hasIssue(paidForm({ abstractCurrency: "AR" }), "abstractCurrency"));
+test("el plazo de corrección es obligatorio y entero positivo", () => {
+  for (const value of [null, 0, -1, 1.5]) assert.ok(hasIssue(validForm({ correctionDeadlineDays: value }), "correctionDeadlineDays"));
+  assert.equal(toCreateCongressRequest(createCongressSchema.parse(validForm())).correctionDeadlineDays, 7);
 });
 
 test("el pago exige los cinco datos bancarios y sus longitudes reales", () => {

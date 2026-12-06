@@ -21,14 +21,13 @@ export interface CreateCongressRequest {
   maxNumberOfAuthors: number | null;
   maxPapersPerMainAuthor: number | null;
   minKeywords: number | null;
+  correctionDeadlineDays: number;
   maxKeywords: number | null;
   keywordRepetition: boolean;
   singleBlind: boolean;
   evaluationReleaseMode: "IMMEDIATE" | "BATCH";
   plannedEvaluationReleaseDate: string | null;
   free: boolean;
-  abstractAmount: number;
-  abstractCurrency: string | null;
   bankDetailRequestDTO: CongressBankDetailsRequest | null;
 }
 

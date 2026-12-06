@@ -53,6 +53,7 @@ import { getCongressError } from "../lib/congressErrors";
 import CongressDateTimeField from "./CongressDateTimeField";
 import CongressLimitField from "./CongressLimitField";
 import CongressAnonymityHelp from "./CongressAnonymityHelp";
+import TariffDocumentManager from "./TariffDocumentManager";
 
 const sections: {
   id: string;
@@ -76,6 +77,7 @@ const sections: {
       "maxNumberOfAuthors",
       "maxPapersPerMainAuthor",
       "minKeywords",
+      "correctionDeadlineDays",
       "maxKeywords",
       "keywordRepetition",
     ],
@@ -533,9 +535,10 @@ export default function EditCongressForm({
                     <Divider />
                     <Typography variant="body2" color="text.secondary">
                       {original.free ? "Congreso gratuito." : "Congreso pago."}{" "}
-                      La condición gratuita o paga, el arancel y la moneda se
-                      definieron al crear el congreso y no se pueden modificar.
+                      La condición gratuita o paga se definió al crear el
+                      congreso y no se puede modificar.
                     </Typography>
+                    {!original.free && user && <TariffDocumentManager code={original.code} userId={user.userId} initialAvailable={original.tariffDocumentAvailable} />}
                   </Stack>,
                 )}
                 {section(
@@ -544,8 +547,8 @@ export default function EditCongressForm({
                   <Stack spacing={2.5}>
                     <Typography variant="body2" color="text.secondary">
                       Horarios de Argentina. Podés conservar fechas pasadas; si
-                      cambiás una fecha, debe ser futura. Las etapas mantienen
-                      el orden inscripción → presentación → congreso.
+                      cambiás una fecha, debe ser futura. La inscripción y la
+                      presentación pueden solaparse y deben finalizar antes o al comenzar el congreso.
                     </Typography>
                     {Array.from({ length: 3 }, (_, index) => (
                       <Box
@@ -572,6 +575,7 @@ export default function EditCongressForm({
                         ["maxNumberOfAuthors", "Máximo de autores por trabajo"],
                         ["maxPapersPerMainAuthor", "Máximo de trabajos por autor principal"],
                         ["minKeywords", "Mínimo de palabras clave"],
+                        ["correctionDeadlineDays", "Días para corregir trabajos"],
                         ["maxKeywords", "Máximo de palabras clave"],
                       ] as const
                     ).map(([name, label]) => (
@@ -583,6 +587,7 @@ export default function EditCongressForm({
                             <CongressLimitField
                               id={name}
                               label={label}
+                              required={name === "minKeywords" || name === "correctionDeadlineDays"}
                               value={field.value}
                               onChange={field.onChange}
                               onBlur={field.onBlur}
@@ -595,6 +600,9 @@ export default function EditCongressForm({
                         {warning(name)}
                       </Box>
                     ))}
+                    <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
+                      Los días para corregir se cuentan desde la liberación de la evaluación. Cambiarlos no modifica vencimientos ya publicados.
+                    </Typography>
                     <Box sx={{ py: 2 }}>
                       <Box
                         sx={{

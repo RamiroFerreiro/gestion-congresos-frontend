@@ -89,14 +89,13 @@ export const createCongressSchema = z
     maxNumberOfAuthors: optionalLimit,
     maxPapersPerMainAuthor: optionalLimit,
     minKeywords: optionalLimit,
+    correctionDeadlineDays: optionalLimit,
     maxKeywords: optionalLimit,
     keywordRepetition: z.boolean(),
     singleBlind: z.boolean(),
     evaluationReleaseMode: z.enum(["IMMEDIATE", "BATCH"]),
     plannedEvaluationReleaseDate: z.string(),
     paid: z.boolean(),
-    abstractAmount: z.string(),
-    abstractCurrency: z.string(),
     bankDetails: z.object({
       bankName: z.string(),
       accountHolder: z.string(),
@@ -106,6 +105,12 @@ export const createCongressSchema = z
     }),
   })
   .superRefine((data, ctx) => {
+    if (data.minKeywords === null) {
+      ctx.addIssue({ code: "custom", path: ["minKeywords"], message: "Indicá un mínimo de al menos 1 palabra clave." });
+    }
+    if (data.correctionDeadlineDays === null) {
+      ctx.addIssue({ code: "custom", path: ["correctionDeadlineDays"], message: "Indicá la cantidad de días para corregir." });
+    }
     const now = Date.now();
     const names = congressDateFields.map(({ name }) => name);
     for (const name of names) {
@@ -120,21 +125,27 @@ export const createCongressSchema = z
         });
       }
     }
-    // El backend exige rangos estrictos dentro de cada etapa y permite igualdad entre etapas.
-    for (let i = 0; i < names.length - 1; i++) {
-      const previous = data[names[i]];
-      const current = data[names[i + 1]];
+    // Cada período conserva su rango; inscripción y presentación pueden solaparse.
+    for (const [start, end, strict] of [
+      ["registrationStartDate", "registrationEndDate", true],
+      ["presentationStartDate", "presentationEndDate", true],
+      ["startDate", "endDate", true],
+      ["registrationEndDate", "startDate", false],
+      ["presentationEndDate", "startDate", false],
+    ] as const) {
+      const previous = data[start];
+      const current = data[end];
       if (!isLocalDateTime(previous) || !isLocalDateTime(current)) continue;
       const difference =
         new Date(current).getTime() - new Date(previous).getTime();
-      if (difference < 0 || (i % 2 === 0 && difference === 0)) {
+      if (difference < 0 || (strict && difference === 0)) {
         ctx.addIssue({
           code: "custom",
-          path: [names[i + 1]],
+          path: [end],
           message:
-            i % 2 === 0
+            strict
               ? "El fin de la etapa debe ser posterior a su inicio."
-              : "Esta etapa no puede comenzar antes del fin de la anterior.",
+              : "La etapa debe finalizar antes o al comenzar el congreso.",
         });
       }
     }
@@ -175,26 +186,6 @@ export const createCongressSchema = z
       }
     }
     if (data.paid) {
-      // CongressPaperType.amount es DECIMAL(10,2).
-      if (
-        !/^\d{1,8}(\.\d{1,2})?$/.test(data.abstractAmount) ||
-        Number(data.abstractAmount) <= 0
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["abstractAmount"],
-          message:
-            "Ingresá un importe mayor a cero, hasta 99999999.99 y con hasta dos decimales.",
-        });
-      }
-      if (!/^[A-Z]{3}$/.test(data.abstractCurrency.trim().toUpperCase())) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["abstractCurrency"],
-          message:
-            "Ingresá un código de moneda de tres letras, por ejemplo ARS.",
-        });
-      }
       const bank = bankDetailsSchema.safeParse(data.bankDetails);
       if (!bank.success)
         bank.error.issues.forEach((issue) => {
@@ -223,14 +214,13 @@ export const createCongressDefaults: CreateCongressFormData = {
   maxNumberOfAuthors: 6,
   maxPapersPerMainAuthor: null,
   minKeywords: 3,
+  correctionDeadlineDays: null,
   maxKeywords: 5,
   keywordRepetition: true,
   singleBlind: true,
   evaluationReleaseMode: "IMMEDIATE",
   plannedEvaluationReleaseDate: "",
   paid: false,
-  abstractAmount: "",
-  abstractCurrency: "",
   bankDetails: {
     bankName: "",
     accountHolder: "",
