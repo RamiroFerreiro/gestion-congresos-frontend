@@ -27,7 +27,9 @@ const congress = {
   endDate: "2099-04-02T18:00:00",
   maxNumberOfAuthors: null,
   maxPapersPerMainAuthor: null,
-  minKeywords: null,
+  minKeywords: 1,
+  correctionDeadlineDays: 7,
+  tariffDocumentAvailable: false,
   maxKeywords: 5,
   keywordRepetition: false,
   singleBlind: false,
@@ -43,7 +45,7 @@ const form = (overrides = {}) => ({
 });
 
 test("precarga preserva nulos, fechas pasadas y precisión; respuesta incompleta no obtiene defaults", () => {
-  assert.equal(original.minKeywords, null);
+  assert.equal(original.maxNumberOfAuthors, null);
   assert.equal(original.registrationStartDate, congress.registrationStartDate);
   assert.ok(schema.safeParse(form()).success);
   assert.ok(congressEditResponseSchema.safeParse(congress).success);
@@ -54,6 +56,16 @@ test("precarga preserva nulos, fechas pasadas y precisión; respuesta incompleta
     }).success,
     false,
   );
+});
+
+test("un mínimo previo nulo se precarga, pero debe completarse antes de guardar", () => {
+  const legacy = { ...congress, minKeywords: null };
+  assert.ok(congressEditResponseSchema.safeParse(legacy).success);
+  const legacyData = toEditCongressData(legacy);
+  const legacySchema = editCongressSchema(legacyData, () => "2026-11-30T12:00:00");
+  assert.equal(legacySchema.safeParse(legacyData).success, false);
+  assert.ok(legacySchema.safeParse({ ...legacyData, minKeywords: 1 }).success);
+  for (const value of [null, 0, -1, 1.5]) assert.equal(schema.safeParse(form({ minKeywords: value })).success, false);
 });
 
 test("fecha pasada alterada se rechaza; la original es válida y se comprueba cronología", () => {
@@ -102,15 +114,16 @@ test("calendario y comparación conservan precisión sin depender del huso del n
   );
 });
 
-test("PUT completo mantiene free y omite datos bancarios con arancel y moneda nulos", () => {
+test("PUT completo mantiene free y omite datos bancarios e importe fijo", () => {
   const request = toUpdateCongressRequest(
     form({ name: " Nuevo nombre " }),
     congress,
   );
   assert.equal(request.name, "Nuevo nombre");
   assert.equal(request.free, false);
-  assert.equal(request.abstractAmount, null);
-  assert.equal(request.abstractCurrency, null);
+  assert.equal("abstractAmount" in request, false);
+  assert.equal("abstractCurrency" in request, false);
+  assert.equal(request.correctionDeadlineDays, 7);
   assert.equal("bankDetailRequestDTO" in request, false);
   assert.equal(request.maxNumberOfAuthors, null);
   assert.equal(request.maxPapersPerMainAuthor, null);
@@ -132,6 +145,14 @@ test("el límite de autor principal se valida, envía y advierte al restringirse
   const changes = congressChanges(form({ maxPapersPerMainAuthor: 2 }), congress);
   assert.match(changes.find((change) => change.field === "maxPapersPerMainAuthor").warning, /trabajos existentes se conservan/i);
   assert.equal(toUpdateCongressRequest(form({ maxPapersPerMainAuthor: 2 }), congress).maxPapersPerMainAuthor, 2);
+});
+
+test("edición acepta solapamiento y exige días de corrección positivos", () => {
+  assert.ok(schema.safeParse(form({ registrationEndDate: "2099-02-15T08:00:00" })).success);
+  for (const value of [null, 0, -1, 1.5]) assert.equal(schema.safeParse(form({ correctionDeadlineDays: value })).success, false);
+  const changes = congressChanges(form({ correctionDeadlineDays: 5 }), congress);
+  assert.match(changes.find((change) => change.field === "correctionDeadlineDays").warning, /ya liberadas conservan/);
+  assert.equal(toUpdateCongressRequest(form({ correctionDeadlineDays: 5 }), congress).correctionDeadlineDays, 5);
 });
 
 test("inmediata limpia fecha y advierte de notificaciones y evaluaciones pendientes", () => {

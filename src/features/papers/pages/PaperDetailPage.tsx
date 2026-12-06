@@ -313,6 +313,7 @@ function EvaluationHistory({
               >
                 Fecha límite para corregir:{" "}
                 {formatDateTime(evaluation.newDeadline)}
+                {evaluation.deadlineAdjustedToCongressStart && " · El plazo se ajustó al inicio del congreso."}
               </Typography>
             )}
         </Box>

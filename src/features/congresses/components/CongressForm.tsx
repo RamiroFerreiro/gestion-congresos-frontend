@@ -82,6 +82,7 @@ const congressSteps: {
       "maxNumberOfAuthors",
       "maxPapersPerMainAuthor",
       "minKeywords",
+      "correctionDeadlineDays",
       "maxKeywords",
       "keywordRepetition",
       "evaluationReleaseMode",
@@ -100,8 +101,6 @@ const congressSteps: {
       "bankDetails.cbuCvu",
       "bankDetails.alias",
       "bankDetails.cuitCuil",
-      "abstractAmount",
-      "abstractCurrency",
     ],
   },
 ];
@@ -110,6 +109,8 @@ interface Props {
   onSubmit: (data: CreateCongressFormData) => Promise<void>;
   isSubmitting: boolean;
   serverError: string | null;
+  tariffFile: File | null;
+  onTariffFileChange: (file: File | null) => void;
 }
 
 function FormSection({
@@ -151,10 +152,13 @@ export default function CongressForm({
   onSubmit,
   isSubmitting,
   serverError,
+  tariffFile,
+  onTariffFileChange,
 }: Props) {
   const navigate = useNavigate();
   const [activeStep, setActiveStep] = useState(0);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
+  const [tariffFileError, setTariffFileError] = useState<string | null>(null);
   const stepContentRef = useRef<HTMLDivElement>(null);
   const previousStep = useRef(0);
   const advancing = useRef(false);
@@ -534,10 +538,9 @@ export default function CongressForm({
                       color="text.secondary"
                       sx={{ mt: 2.5 }}
                     >
-                      Indicá fechas y horas futuras, en el horario local. El
-                      registro debe finalizar antes de comenzar la presentación
-                      de trabajos, y la presentación antes del inicio del
-                      congreso.
+                      Indicá fechas y horas futuras, en el horario local. La
+                      inscripción y la presentación pueden solaparse y deben
+                      finalizar antes o al comenzar el congreso.
                     </Typography>
                   </FormSection>
                 )}
@@ -557,6 +560,7 @@ export default function CongressForm({
                             ],
                             ["maxPapersPerMainAuthor", "Máximo de trabajos por autor principal"],
                             ["minKeywords", "Mínimo de palabras clave"],
+                            ["correctionDeadlineDays", "Días para corregir trabajos"],
                             ["maxKeywords", "Máximo de palabras clave"],
                           ] as const
                         ).map(([name, label]) => (
@@ -568,6 +572,7 @@ export default function CongressForm({
                               <CongressLimitField
                                 id={name}
                                 label={label}
+                                required={name === "minKeywords" || name === "correctionDeadlineDays"}
                                 value={field.value}
                                 onChange={field.onChange}
                                 onBlur={field.onBlur}
@@ -577,6 +582,9 @@ export default function CongressForm({
                             )}
                           />
                         ))}
+                        <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
+                          Los días para corregir se cuentan desde la liberación de la evaluación. El evaluador podrá ajustarlos para cada trabajo.
+                        </Typography>
                         <Box
                           sx={{
                             display: "flex",
@@ -761,11 +769,7 @@ export default function CongressForm({
                             onChange={(_, checked) => {
                               field.onChange(checked);
                               if (!checked)
-                                clearErrors([
-                                  "abstractAmount",
-                                  "abstractCurrency",
-                                  "bankDetails",
-                                ]);
+                                { clearErrors("bankDetails"); onTariffFileChange(null); setTariffFileError(null); }
                             }}
                           />
                         )}
@@ -816,13 +820,19 @@ export default function CongressForm({
                           {renderField("bankDetails.cuitCuil", "CUIT/CUIL", {
                             maxLength: 20,
                           })}
-                          {renderField("abstractAmount", "Monto del arancel", {
-                            placeholder: "0.00",
-                          })}
-                          {renderField("abstractCurrency", "Moneda", {
-                            maxLength: 3,
-                            placeholder: "ARS",
-                          })}
+                        </Box>
+                        <Box sx={{ mt: 3 }}>
+                          <Typography sx={{ fontWeight: 600 }}>Documento de aranceles (opcional)</Typography>
+                          <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>Adjuntá un PDF con los importes según la categoría y la fecha de pago. Podrás cargarlo más tarde.</Typography>
+                          <Button component="label" variant="outlined" disabled={busy}>Seleccionar PDF<input hidden type="file" accept=".pdf,application/pdf" onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = "";
+                            if (!file) return;
+                            if (!file.name.toLowerCase().endsWith(".pdf") || file.size === 0 || file.size > 10 * 1024 * 1024) { onTariffFileChange(null); setTariffFileError("Seleccioná un PDF de hasta 10 MiB que no esté vacío."); return; }
+                            setTariffFileError(null); onTariffFileChange(file);
+                          }} /></Button>
+                          {tariffFile && <Typography variant="body2" sx={{ mt: 1 }}>{tariffFile.name} <Button type="button" onClick={() => onTariffFileChange(null)}>Quitar selección</Button></Typography>}
+                          {tariffFileError && <Alert severity="error" sx={{ mt: 1 }}>{tariffFileError} El congreso se creará sin documento si no seleccionás otro.</Alert>}
                         </Box>
                       </Box>
                     )}

@@ -14,6 +14,20 @@ import type {
 } from "../types/congress";
 
 class CongressService {
+  getTariffDocument(code: string, signal?: AbortSignal) {
+    return api.get<Blob>(`/api/congresses/${encodeURIComponent(code)}/tariff-document`, { responseType: "blob", signal });
+  }
+
+  putTariffDocument(code: string, file: File) {
+    const data = new FormData();
+    data.append("file", file);
+    return api.put<void>(`/api/congresses/${encodeURIComponent(code)}/tariff-document`, data, { headers: { "Content-Type": undefined } });
+  }
+
+  deleteTariffDocument(code: string) {
+    return api.delete<void>(`/api/congresses/${encodeURIComponent(code)}/tariff-document`);
+  }
+
   listCongresses(enabled?: boolean) {
     return api.get<AvailableCongress[]>("/api/congresses", {
       params: enabled !== undefined ? { enabled } : undefined,

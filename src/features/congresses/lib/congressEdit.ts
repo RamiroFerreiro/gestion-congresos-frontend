@@ -43,6 +43,7 @@ const fields = {
   maxNumberOfAuthors: limit,
   maxPapersPerMainAuthor: limit,
   minKeywords: limit,
+  correctionDeadlineDays: limit,
   maxKeywords: limit,
   keywordRepetition: z.boolean(),
   singleBlind: z.boolean(),
@@ -66,6 +67,8 @@ export const congressEditResponseSchema = z.object({
   enabled: z.boolean(),
   free: z.boolean(),
   lastEvaluationReleaseDate: z.string().nullable(),
+  tariffDocumentAvailable: z.boolean(),
+  correctionDeadlineDays: z.number().int().min(1),
 });
 
 export function toEditCongressData(
@@ -134,6 +137,10 @@ export function editCongressSchema(
   return z.object(fields).superRefine((data, ctx) => {
     const issue = (path: string, message: string) =>
       ctx.addIssue({ code: "custom", path: path.split("."), message });
+    if (data.minKeywords === null)
+      issue("minKeywords", "Indicá un mínimo de al menos 1 palabra clave.");
+    if (data.correctionDeadlineDays === null)
+      issue("correctionDeadlineDays", "Indicá la cantidad de días para corregir.");
     const current = canonicalDate(now())!;
     const checkDate = (name: EditDateName) => {
       const value = canonicalDate(data[name]);
@@ -145,20 +152,17 @@ export function editCongressSchema(
         );
     };
     for (const { name } of editDateFields) checkDate(name);
-    for (let i = 0; i < editDateFields.length - 1; i++) {
-      const before = canonicalDate(data[editDateFields[i].name]);
-      const after = canonicalDate(data[editDateFields[i + 1].name]);
-      if (
-        before &&
-        after &&
-        (after < before || (i % 2 === 0 && after === before))
-      )
-        issue(
-          editDateFields[i + 1].name,
-          i % 2 === 0
-            ? "El fin debe ser posterior al inicio de la etapa."
-            : "La etapa no puede comenzar antes del fin de la anterior.",
-        );
+    for (const [start, end, strict] of [
+      ["registrationStartDate", "registrationEndDate", true],
+      ["presentationStartDate", "presentationEndDate", true],
+      ["startDate", "endDate", true],
+      ["registrationEndDate", "startDate", false],
+      ["presentationEndDate", "startDate", false],
+    ] as const) {
+      const before = canonicalDate(data[start]);
+      const after = canonicalDate(data[end]);
+      if (before && after && (after < before || (strict && after === before)))
+        issue(end, strict ? "El fin debe ser posterior al inicio de la etapa." : "La etapa debe finalizar antes o al comenzar el congreso.");
     }
     if (data.evaluationReleaseMode === "BATCH")
       checkDate("plannedEvaluationReleaseDate");
@@ -213,6 +217,7 @@ export function toUpdateCongressRequest(
     maxNumberOfAuthors: data.maxNumberOfAuthors,
     maxPapersPerMainAuthor: data.maxPapersPerMainAuthor,
     minKeywords: data.minKeywords,
+    correctionDeadlineDays: data.correctionDeadlineDays!,
     maxKeywords: data.maxKeywords,
     keywordRepetition: data.keywordRepetition,
     singleBlind: data.singleBlind,
@@ -226,8 +231,6 @@ export function toUpdateCongressRequest(
           )
         : null,
     free: original.free,
-    abstractAmount: null,
-    abstractCurrency: null,
   };
 }
 
@@ -266,6 +269,7 @@ export function congressChanges(
     maxNumberOfAuthors: "Máximo de autores",
     maxPapersPerMainAuthor: "Máximo de trabajos por autor principal",
     minKeywords: "Mínimo de palabras clave",
+    correctionDeadlineDays: "Días para corregir",
     maxKeywords: "Máximo de palabras clave",
     keywordRepetition: "Validar repetición de palabras clave",
     singleBlind: "Tipo de anonimato",
@@ -310,6 +314,8 @@ export function congressChanges(
         "Este cambio afecta la visibilidad de identidades en trabajos y evaluaciones existentes según sus permisos. Volver a ocultar una identidad no revierte su exposición anterior.";
     if (field === "evaluationReleaseMode")
       warning = publicationHelp[data.evaluationReleaseMode];
+    if (field === "correctionDeadlineDays")
+      warning = "El nuevo plazo se aplica a evaluaciones que se liberen después de guardar. Las ya liberadas conservan su vencimiento.";
     if (
       field === "thematicAreas" &&
       original.thematicAreas.some(

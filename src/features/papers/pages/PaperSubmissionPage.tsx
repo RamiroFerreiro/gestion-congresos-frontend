@@ -480,6 +480,7 @@ function CorrectionReview({ evaluation }: { evaluation: PaperEvaluation }) {
       {evaluation.newDeadline && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25 }}>
           Fecha límite para corregir: {formatDateTime(evaluation.newDeadline)}
+          {evaluation.deadlineAdjustedToCongressStart && " · El plazo se ajustó al inicio del congreso."}
         </Typography>
       )}
     </Paper>
