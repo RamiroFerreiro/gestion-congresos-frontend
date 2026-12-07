@@ -19,6 +19,8 @@ export interface ReviewerInboxPaper {
 export interface ReviewerInbox {
   congressCode: string;
   congressName: string;
+  evaluationReleaseMode: "IMMEDIATE" | "BATCH";
+  plannedEvaluationReleaseDate: string | null;
   totalAssigned: number;
   papers: ReviewerInboxPaper[];
 }

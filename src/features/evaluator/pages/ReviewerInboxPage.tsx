@@ -30,6 +30,7 @@ import { ReviewerInboxService } from "../api/ReviewerInboxService";
 import {
   getInboxActivity,
   getInboxError,
+  formatPlannedPublication,
   inboxStates,
   isInboxStatus,
 } from "../lib/reviewerInbox";
@@ -121,6 +122,15 @@ export default function ReviewerInboxPage() {
           Volver a mis congresos
         </Button>
       </Box>
+
+      {inbox.data?.evaluationReleaseMode === "BATCH" && (
+        <Alert severity="info">
+          <Typography variant="body2" sx={{ fontWeight: 700 }}>
+            Publicación planificada: {formatPlannedPublication(inbox.data.plannedEvaluationReleaseDate) ?? "Fecha no disponible"}
+          </Typography>
+          <Typography variant="body2">La fecha es orientativa. La administración publica las evaluaciones manualmente.</Typography>
+        </Alert>
+      )}
 
       <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2 }}>
         <FormControl size="small" sx={{ width: { xs: "100%", sm: 320 } }}>
