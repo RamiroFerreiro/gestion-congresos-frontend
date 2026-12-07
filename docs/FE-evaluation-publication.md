@@ -5,7 +5,7 @@
 - **Identificador en Trello:** Publicación manual y recordatorios de evaluaciones por lote.
 - **Responsable:** Maximiliano Calahorra.
 - **Rama:** `feature/evaluation-publication`.
-- **Estado:** implementación frontend y pruebas funcionales principales realizadas; pendiente verificar visualmente el correo HTML.
+- **Estado:** implementación frontend y pruebas funcionales principales realizadas.
 - **Prototipo de referencia:** `0.7.5`, según la especificación existente del inicio administrativo. El botón de publicación es una incorporación acordada y no está representado en esa captura.
 
 ## Objetivo y alcance
@@ -47,4 +47,4 @@ La copia de consulta del backend está en `b264f78`. Para bases existentes, su d
 
 El responsable confirmó la fecha en la bandeja de la evaluadora, el recordatorio con dictamen pendiente, la ausencia de publicación automática, la cancelación y confirmación de la liberación manual, el resultado sin pendientes y la ausencia del botón en modalidad inmediata. También confirmó recordatorios después de crear pendientes con la fecha vencida, tras reprogramar, después de reiniciar el backend y tras una falla SMTP corregida; no se repitió el envío en los sondeos posteriores observados.
 
-El backend incorporó la presentación HTML del recordatorio después de estas pruebas; queda pendiente verificarla visualmente. No se confirmó en esta sesión una prueba con múltiples administradores o participantes inactivos.
+El responsable también confirmó la verificación visual de la presentación HTML del recordatorio. No se confirmó en esta sesión una prueba con múltiples administradores o participantes inactivos.
