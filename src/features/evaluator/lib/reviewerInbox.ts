@@ -54,6 +54,37 @@ export function isInboxStatus(
   );
 }
 
+// The backend sends an Argentine local date-time without an offset. Formatting
+// in UTC preserves its wall-clock time regardless of the browser's time zone.
+export function formatPlannedPublication(
+  value: string | null | undefined,
+): string | null {
+  if (!value) return null;
+  const match =
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?$/.exec(
+      value,
+    );
+  if (!match) return null;
+  const [, year, month, day, hour, minute, second = "00"] = match;
+  const date = new Date(0);
+  date.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
+  date.setUTCHours(Number(hour), Number(minute), Number(second), 0);
+  if (
+    date.getUTCFullYear() !== Number(year) ||
+    date.getUTCMonth() + 1 !== Number(month) ||
+    date.getUTCDate() !== Number(day) ||
+    date.getUTCHours() !== Number(hour) ||
+    date.getUTCMinutes() !== Number(minute) ||
+    date.getUTCSeconds() !== Number(second)
+  )
+    return null;
+  return new Intl.DateTimeFormat("es-AR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 export function getInboxActivity(paper: ReviewerInboxPaper): string {
   const label = {
     ASSIGNED: "Asignado",

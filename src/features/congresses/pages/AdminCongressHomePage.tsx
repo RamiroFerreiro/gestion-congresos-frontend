@@ -17,6 +17,7 @@ import { useAuth } from "../../auth/context/AuthContext";
 import CongressService from "../api/CongressService";
 import CongressDashboardSkeleton from "../components/CongressDashboardSkeleton";
 import CongressMetricGroup from "../components/CongressMetricGroup";
+import EvaluationReleasePanel from "../components/EvaluationReleasePanel";
 import { getCongressStatus } from "../lib/congressAvailability";
 import { getCongressError } from "../lib/congressErrors";
 import type { CongressDetails } from "../types/congress";
@@ -327,6 +328,7 @@ function DashboardContent({
           Incluye los trabajos no presentados.
         </Typography>
       </Paper>
+      {congress.evaluationReleaseMode === "BATCH" && <EvaluationReleasePanel congressCode={congress.code} />}
       <Box
         sx={{
           display: "grid",
