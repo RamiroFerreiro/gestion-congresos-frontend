@@ -24,6 +24,7 @@ import AdminPapersPage from "../features/papers/pages/AdminPapersPage";
 import UserProfilePage from "../features/profile/pages/UserProfilePage";
 import CongressParticipantProfilePage from "../features/profile/pages/CongressParticipantProfilePage";
 import ReviewerInboxPage from "../features/evaluator/pages/ReviewerInboxPage";
+import ReviewerEvaluationPage from "../features/evaluator/pages/ReviewerEvaluationPage";
 import PresenterHomePage from "../features/presenter-home/pages/PresenterHomePage";
 
 /**
@@ -76,6 +77,8 @@ function AppRouter() {
       </Route>
 
       <Route element={<MainLayout />}>
+        <Route path="/congresses/:congressCode/reviewer-inbox/:paperCode/evaluate" element={<ReviewerEvaluationPage />} />
+        <Route path="/congresses/:congressCode/reviewer-inbox/:paperCode/verdict" element={<ReviewerEvaluationPage />} />
         <Route
           path="/congresses/:congressCode/coauthorship"
           element={<CoauthorshipCatalogPage />}

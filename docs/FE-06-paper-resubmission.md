@@ -28,13 +28,13 @@ la evaluación.
 - Edición de título, área temática, palabras clave y resumen enriquecido.
 - Guardado de cambios sin reenviar el trabajo.
 - Reenvío de la versión corregida a evaluación.
+- Respuesta textual opcional al evaluador: se guarda con la corrección y se incorpora al intercambio al reenviar, sin mostrar identidades de autores.
 - Visualización de autores `ACCEPTED` e instituciones en modo sólo lectura.
 - Navegación al detalle del trabajo con confirmación luego del reenvío.
 
 ### No incluye
 
 - Agregar, quitar, ordenar o aceptar autores y solicitudes de coautoría.
-- Registrar una explicación textual de los cambios realizados.
 - Editar un trabajo en estados distintos de `NEEDS_REVISION`.
 - Bandeja de trabajos propios, evaluación, asignación de evaluadores,
   notificaciones o cambios de backend.
@@ -56,8 +56,11 @@ La pantalla presenta la evaluación liberada más reciente con resultado
 `NEEDS_REVISION`, seguida por el formulario con la versión actual del trabajo.
 
 Los autores aceptados se muestran sólo para consulta: no hay controles para
-agregar, quitar ni modificar coautores. La ausencia de un campo de explicación
-de cambios es intencional: el contrato actual no admite persistirlo.
+agregar, quitar ni modificar coautores. La ampliación de las pantallas del evaluador
+incorpora una respuesta opcional de hasta 10000 caracteres. Se guarda mediante
+`correctionResponse` en la actualización del trabajo y se adjunta al dictamen que
+solicitó la corrección únicamente al reenviar. El evaluador no recibe el borrador
+de esa respuesta.
 
 `Guardar cambios` conserva el estado `NEEDS_REVISION`. `Reenviar versión
 corregida` solicita confirmación después de validar el formulario y antes de

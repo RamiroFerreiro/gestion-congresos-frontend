@@ -530,6 +530,7 @@ function PaperSubmissionForm({
       thematicArea: "",
       keywords: [],
       summary: "",
+      correctionResponse: "",
     },
   });
   // RHF needs a dirty-fields subscription to preserve edits during refetches.
@@ -544,6 +545,7 @@ function PaperSubmissionForm({
       thematicArea: paper.thematicArea,
       keywords: paper.keywords,
       summary: paper.summary,
+      correctionResponse: paper.correctionResponse ?? "",
     }, { keepDirtyValues: true });
   }, [form, paper]);
 
@@ -914,6 +916,22 @@ function PaperSubmissionForm({
         </Box>
       </Paper>
 
+      {isCorrection && (
+        <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
+          <TextField
+            {...form.register("correctionResponse")}
+            label="Respuesta al evaluador (opcional)"
+            placeholder="Explicá qué corregiste en esta versión. Evitá incluir nombres u otros datos que identifiquen a los autores."
+            multiline
+            minRows={3}
+            fullWidth
+            disabled={!canSave || isBusy}
+            error={!!form.formState.errors.correctionResponse}
+            helperText={form.formState.errors.correctionResponse?.message ?? "La respuesta se guarda con los cambios y se comparte con el evaluador al reenviar la versión corregida."}
+            slotProps={{ htmlInput: { maxLength: 10000 } }}
+          />
+        </Paper>
+      )}
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
         <Button
           variant="contained"
@@ -1279,6 +1297,7 @@ export default function PaperSubmissionPage() {
           title: values.title.trim(),
           thematicArea: values.thematicArea,
           summary: values.summary,
+          ...(isCorrection ? { correctionResponse: values.correctionResponse ?? "" } : {}),
         },
       });
       await PaperSubmissionService.replaceKeywords(currentPaper.code, values.keywords);

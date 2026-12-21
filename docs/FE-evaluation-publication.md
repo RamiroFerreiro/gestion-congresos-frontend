@@ -10,7 +10,7 @@
 
 ## Objetivo y alcance
 
-Mantener la publicación de evaluaciones por lote bajo control de administración, con recordatorios de fecha planificada y una referencia para evaluadores. Incluye el botón y la confirmación de publicación, el recordatorio de backend y la fecha informativa en la bandeja del evaluador. No incluye publicación automática, la vista de emisión de dictámenes ni los ajustes pendientes de pagos.
+Mantener la publicación de evaluaciones por lote bajo control de administración, con recordatorios de fecha planificada y una referencia para evaluadores. Incluye el botón y la confirmación de publicación, el recordatorio de backend y la fecha informativa en la bandeja del evaluador. La vista de emisión de dictámenes se incorpora en la ampliación descrita más adelante. No incluye publicación automática ni los ajustes pendientes de pagos.
 
 ## Usuarios y flujo
 
@@ -39,7 +39,45 @@ El evaluador ve la fecha planificada como referencia en su bandeja de un congres
 - [ ] El evaluador ve la fecha de referencia y se gestionan su ausencia y errores sin filtrar datos administrativos.
 - [ ] Se prueban permisos, publicación, fecha, recordatorios y estados de error.
 
-## Dependencias y validación
+## Ampliación: pantallas del evaluador
+
+Las capturas de EVA-02 entregadas para este incremento complementan la referencia
+0.7.5. Los botones de la bandeja abren las rutas
+`/congresses/:congressCode/reviewer-inbox/:paperCode/evaluate` y
+`/congresses/:congressCode/reviewer-inbox/:paperCode/verdict`.
+
+- Evaluar y reevaluar muestran título, palabras clave y resumen. La identidad de
+  autores se mantiene oculta por decisión expresa del responsable.
+- La reevaluación muestra el historial y las respuestas del presentador que se
+  hayan registrado al reenviar correcciones; no se reconstruyen respuestas antiguas.
+- Aprobar admite una devolución vacía. Con observaciones o desaprobar requieren
+  devolución. El límite es de 10000 caracteres.
+- Los días de corrección son opcionales y positivos. Se preservan el valor por
+  defecto del congreso y el cálculo del vencimiento desde la publicación.
+- Emitir requiere confirmación. Se envía la versión consultada para rechazar una
+  pantalla desactualizada y se conservan los bloqueos y el límite de un dictamen
+  por versión del backend.
+- Ver dictamen es de consulta: muestra el resultado y el contenido guardado al
+  evaluar. Los dictámenes anteriores sin copia histórica lo informan expresamente.
+- `GET /api/evaluations/congress/{congressCode}/paper/{paperCode}/review` exige
+  asignación actual, cuenta y participación activas e institución completa.
+- `POST /api/evaluations/paper/{paperCode}` recibe `newStatus`, `feedback`,
+  `expectedVersion` y opcionalmente `correctionDays`. Un congreso deshabilitado
+  permite consultar asignaciones existentes, pero no emitir.
+- En publicación por lote, un dictamen guardado queda en consulta hasta que
+  administración lo publique; se comunica ese estado y se actualiza la bandeja.
+
+El contenido evaluado se guarda en `evaluations.content_snapshot` como JSON.
+Las respuestas y su versión y fecha se guardan en la evaluación que solicitó
+la corrección. `papers.correction_response` guarda únicamente el borrador de la
+respuesta, que se oculta al evaluador hasta el reenvío. El esquema configurado
+con `ddl-auto=update` incorpora las columnas al arrancar el backend actualizado.
+
+No se ejecutan pruebas automatizadas ni funcionales, según el Contexto Maestro.
+Las comprobaciones de compilación, TypeScript, lint y formato se informan en la
+entrega. La revisión funcional y visual queda a cargo del equipo.
+
+## Dependencias de publicación
 
 La copia de consulta del backend está en `b264f78`. Para bases existentes, su documentación indica aplicar `docs/evaluation-reminders-mysql.sql` antes de arrancar esa versión. El sondeo usa por defecto 60 segundos y los reintentos son por destinatario. La aceptación SMTP no garantiza entrega al buzón y puede haber un duplicado ante una interrupción después de la aceptación. La integración final será mediante PR hacia `develop`.
 
