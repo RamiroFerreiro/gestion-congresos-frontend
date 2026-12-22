@@ -29,6 +29,7 @@ export function createPaperSubmissionSchema(
   return z
     .object({
       title: z.string().trim().min(1, "El título es obligatorio."),
+      correctionResponse: z.string().trim().max(10000, "La respuesta no puede superar los 10000 caracteres.").optional(),
       thematicArea: z
         .string()
         .trim()

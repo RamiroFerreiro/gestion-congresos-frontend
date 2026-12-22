@@ -22,7 +22,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Tooltip,
   Typography,
 } from "@mui/material";
 import { useAuth } from "../../auth/context/AuthContext";
@@ -331,39 +330,16 @@ export default function ReviewerInboxPage() {
                           </Typography>
                         </TableCell>
                         <TableCell align="right">
-                          <Tooltip
-                            title={`${state.action}: pantalla disponible próximamente.`}
+                          <Button
+                            component={RouterLink}
+                            to={`/congresses/${encodeURIComponent(congressCode)}/reviewer-inbox/${encodeURIComponent(paper.code)}/${state.actionable ? "evaluate" : "verdict"}${status ? `?status=${encodeURIComponent(status)}` : ""}`}
+                            aria-label={`${state.action} ${paper.code}`}
+                            variant={state.actionable ? "contained" : "outlined"}
+                            size="small"
+                            sx={{ minWidth: 95 }}
                           >
-                            <Box
-                              component="span"
-                              tabIndex={0}
-                              aria-label={`${state.action} ${paper.code}. Pantalla disponible próximamente.`}
-                              sx={{ display: "inline-flex" }}
-                            >
-                              <Button
-                                disabled
-                                variant={
-                                  state.actionable ? "contained" : "outlined"
-                                }
-                                size="small"
-                                sx={{
-                                  minWidth: 95,
-                                  "&.Mui-disabled": {
-                                    color: state.actionable
-                                      ? "#FFFFFF"
-                                      : "primary.dark",
-                                    bgcolor: state.actionable
-                                      ? "primary.main"
-                                      : "transparent",
-                                    borderColor: "divider",
-                                    opacity: 0.65,
-                                  },
-                                }}
-                              >
-                                {state.action}
-                              </Button>
-                            </Box>
-                          </Tooltip>
+                            {state.action}
+                          </Button>
                         </TableCell>
                       </TableRow>
                     );

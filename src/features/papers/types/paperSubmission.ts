@@ -28,6 +28,7 @@ export interface PaperDetail {
   version: string;
   status: PaperStatus;
   summary: string;
+  correctionResponse?: string | null;
   keywords: string[];
   submittedAt: string | null;
   pay: boolean;
@@ -79,6 +80,7 @@ export interface UpdatePaperRequest {
   title: string;
   thematicArea: string;
   summary: string;
+  correctionResponse?: string;
 }
 
 export interface UpdatePaperAuthorRequest {
@@ -92,4 +94,5 @@ export interface PaperSubmissionFormValues {
   thematicArea: string;
   keywords: string[];
   summary: string;
+  correctionResponse?: string;
 }
