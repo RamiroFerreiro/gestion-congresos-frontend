@@ -91,7 +91,7 @@ export default function AbstractBookPanel({
             !papers.isError &&
             ` Trabajos listos en todo el congreso: ${papers.data.length}.`}{" "}
           El documento Word contiene código, título, área temática, autores,
-          instituciones, palabras clave y resumen.
+          instituciones, resumen y palabras clave.
         </Typography>
         {papers.isPending && (
           <Stack direction="row" spacing={1} role="status">
@@ -190,7 +190,7 @@ export default function AbstractBookPanel({
                     color="text.secondary"
                     sx={{ fontFamily: "var(--font-mono)", mb: 1 }}
                   >
-                    {paper.code} · {paper.thematicArea}
+                    {paper.code}
                   </Typography>
                   <Typography
                     component="h3"
@@ -202,6 +202,13 @@ export default function AbstractBookPanel({
                   >
                     {paper.title}
                   </Typography>
+                  <Typography sx={{ mb: 2 }}>
+                    <strong>Área temática: </strong>
+                    {paper.thematicArea}
+                  </Typography>
+                  <Typography sx={{ mb: 1, fontWeight: 700 }}>
+                    Autores
+                  </Typography>
                   {paper.authors.map((author, index) => (
                     <Typography key={index} sx={{ mb: 0.5 }}>
                       {[authorName(author), author.institution, author.email]
@@ -209,14 +216,17 @@ export default function AbstractBookPanel({
                         .join(" · ")}
                     </Typography>
                   ))}
-                  <Typography color="text.secondary" sx={{ my: 2 }}>
-                    <strong>Palabras clave: </strong>
-                    {paper.keywords.join("; ") || "Sin palabras clave"}
+                  <Typography sx={{ mt: 2, mb: 1, fontWeight: 700 }}>
+                    Resumen
                   </Typography>
                   <Typography
                     sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
                   >
                     {summaryText(paper.summary)}
+                  </Typography>
+                  <Typography color="text.secondary" sx={{ mt: 2 }}>
+                    <strong>Palabras clave: </strong>
+                    {paper.keywords.join("; ") || "Sin palabras clave"}
                   </Typography>
                 </Box>
               ))
