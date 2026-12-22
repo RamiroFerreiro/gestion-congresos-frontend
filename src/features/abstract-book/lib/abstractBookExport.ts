@@ -37,8 +37,8 @@ export function abstractBookCsv(papers: AbstractBookPaper[]) {
       "Autores",
       "Instituciones",
       "Correos",
-      "Palabras clave",
       "Resumen",
+      "Palabras clave",
     ],
     ...papers.map((paper) => [
       paper.code,
@@ -47,8 +47,8 @@ export function abstractBookCsv(papers: AbstractBookPaper[]) {
       paper.authors.map(authorName).join("; "),
       paper.authors.map((author) => author.institution ?? "").join("; "),
       paper.authors.map((author) => author.email ?? "").join("; "),
-      paper.keywords.join("; "),
       summaryText(paper.summary),
+      paper.keywords.join("; "),
     ]),
   ];
   return new Blob(
